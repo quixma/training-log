@@ -10,22 +10,25 @@ from config import Config
 @app.route('/submit_insznthrow', methods = ["POST"])
 def submit_insznthrow():
     if request.method ==  "POST":
+        implement_types = request.form.getlist("implement_type[]")
         throw_types = request.form.getlist("throw_type[]")
         ball_weights = request.form.getlist('drill_ball_weight[]')
         throw_counts = request.form.getlist('throw_count[]')
         drill_list = []
 
-        if len(throw_types) == len(ball_weights) == len(throw_counts):
+        if len(implement_types) == len(throw_types) == len(ball_weights) == len(throw_counts):
             for x in range(len(throw_counts)):
+                raw_imp = implement_types[x].strip() if implement_types[x] else ""
                 raw_type = throw_types[x].strip() if throw_types[x] else ""
                 raw_weight = ball_weights[x].strip() if ball_weights[x] else ""
                 raw_count = throw_counts[x].strip() if throw_counts[x] else ""
 
                 #skip blank breakdown rows left untouched on the form
-                if not raw_type and not raw_weight and not raw_count:
+                if not raw_imp and not raw_type and not raw_weight and not raw_count:
                     continue
 
                 drill_entry = {
+                    "implement_type": raw_imp or ("baseball" if raw_count else None),
                     "throw_type": raw_type or ("regular" if raw_count else None),
                     "ball_weight": raw_weight or ("5" if raw_count else None),
                     "throw_count": raw_count or None,
@@ -103,8 +106,8 @@ def submit_insznthrow():
         session_id = cursor.lastrowid
         for entry in validated.drills:
             cursor.execute(
-                "INSERT INTO drills (session_id, throw_type, ball_weight, throw_count) VALUES (?,?,?,?)",
-                (session_id, entry.throw_type, entry.ball_weight, entry.throw_count),
+                "INSERT INTO drills (session_id, implement_type, throw_type, ball_weight, throw_count) VALUES (?,?,?,?,?)",
+                (session_id, entry.implement_type, entry.throw_type, entry.ball_weight, entry.throw_count),
             )
         conn.commit()
         conn.close()
@@ -228,22 +231,48 @@ def submit_inszn_throwing_plan():
                     "drill_type": prethrow_drilltype[x]
                     }
                 prethrow_drill_entry = {key: None if value == "" else value for key, value in prethrow_drill_entry.items()} # if empty value replace with null
+                if not any(prethrow_drill_entry.values()):
+                    continue
                 prethrow_drill_list.append(prethrow_drill_entry) #list of each drill as a name and type pair as one entry
         
-        drill_names = request.form.getlist("drill_name[]")
-        drill_types = request.form.getlist("drill_type[]")
-        drill_throw_counts = request.form.getlist("drill_throw_count[]")
+        plyo_names = request.form.getlist("plyo_drill_name[]")
+        plyo_types = request.form.getlist("plyo_drill_type[]")
+        plyo_throw_counts = request.form.getlist("plyo_throw_count[]")
+        plyo_drill_list = []
         drill_list = []
         
-        if(len(drill_names) == len(drill_types) == len(drill_throw_counts)): #making sure entry values match, add each indvidual drill velo pair to drill list for db.
-            for x in range(len(drill_names)):
-                drill_entry = {
-                    "drill_name": drill_names[x],
-                    "drill_type": drill_types[x],
-                    "throw_count": drill_throw_counts[x]
+        if(len(plyo_names) == len(plyo_types) == len(plyo_throw_counts)):
+            for x in range(len(plyo_names)):
+                plyo_entry = {
+                    "drill_name": plyo_names[x],
+                    "drill_type": plyo_types[x],
+                    "throw_count": plyo_throw_counts[x]
                     }
-                drill_entry = {key: None if value == "" else value for key, value in drill_entry.items()} # if empty value replace with null
-                drill_list.append(drill_entry) 
+                plyo_entry = {key: None if value == "" else value for key, value in plyo_entry.items()} # if empty value replace with null
+                if not any(plyo_entry.values()):
+                    continue
+                plyo_drill_list.append(plyo_entry)
+                drill_list.append(plyo_entry)
+
+        catch_names = request.form.getlist("catch_drill_name[]")
+        catch_throw_counts = request.form.getlist("catch_throw_count[]")
+        catch_drill_list = []
+
+        if(len(catch_names) == len(catch_throw_counts)):
+            for x in range(len(catch_names)):
+                catch_entry = {
+                    "drill_name": catch_names[x],
+                    "throw_count": catch_throw_counts[x]
+                    }
+                catch_entry = {key: None if value == "" else value for key, value in catch_entry.items()}
+                if not any(catch_entry.values()):
+                    continue
+                catch_drill_list.append(catch_entry)
+                drill_list.append({
+                    "drill_name": catch_entry["drill_name"],
+                    "drill_type": "Throwing",
+                    "throw_count": catch_entry["throw_count"]
+                    })
                 
         tp_data = {
             "date": request.form.get("date"),
@@ -255,6 +284,8 @@ def submit_inszn_throwing_plan():
             "prethrow_notes": request.form.get("prethrow_notes"),
             "drill_notes": request.form.get('drill_notes'),
             "prethrow_drills": prethrow_drill_list,
+            "plyo_drills": plyo_drill_list,
+            "catch_drills": catch_drill_list,
             "drills": drill_list
             }
         tp_data = {key: None if value == "" else value for key, value in tp_data.items()}
@@ -270,13 +301,13 @@ def submit_inszn_throwing_plan():
                        (tp_data["date"], tp_data["throwing_block"], tp_data["throwing_sessions"], tp_data["throwing_notes"], tp_data["pitching_notes"], tp_data["mental_notes"], tp_data["prethrow_notes"], tp_data["drill_notes"]))
         
         session_id = cursor.lastrowid
-        for x in range(len(drill_names)):
+        for entry in drill_list:
             cursor.execute("INSERT INTO throwing_plan_drills (sessionId, drill_name, drill_type, throw_count) VALUES (?,?,?,?)",
-                           (session_id,drill_list[x]['drill_name'], drill_list[x]['drill_type'], drill_list[x]['throw_count']))
+                           (session_id, entry['drill_name'], entry['drill_type'], entry['throw_count']))
         
-        for x in range(len(prethrow_drill)):
+        for entry in prethrow_drill_list:
             cursor.execute("INSERT INTO throwing_plan_prethrow (sessionID, drill_name, drill_type) VALUES (?,?,?)",
-                           (session_id, prethrow_drill_list[x]['drill_name'], prethrow_drill_list[x]['drill_type']))
+                           (session_id, entry['drill_name'], entry['drill_type']))
             
         conn.commit()
         conn.close()

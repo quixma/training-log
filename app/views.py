@@ -3,8 +3,9 @@ from app import app
 from app.models import inszn_dash_data, get_inszn_throwing_plan_dates, get_game_notes, get_throwing_notes, get_last_throwing_note, get_throwing_plan, get_throwing_plan_prethrow, get_last7d_throw_breakdown
 from app.models import get_totalthrows4wk, get_adjustedthrows4wk, get_throwing_notes_dates, get_bullpen_report_files, get_outing_report_files, get_throwing_day_types
 from app.models import get_RatingsAvgs, get_bodyNotes_dates, get_bodyNotes, get_workoutLogNotes, get_workoutLogNotes_dates, get_warmup_names
-from app.models import WORKOUT_TYPES, THROWING_SESSION_TYPES, THROWING_BALL_WEIGHTS, THROW_TYPES
+from app.models import WORKOUT_TYPES, THROWING_SESSION_TYPES, THROWING_BALL_WEIGHTS, IMPLEMENT_TYPES, THROW_TYPES
 from app.models import get_player_goals, get_player_goals_dates, get_workout_notes, get_workout_notes_dates
+from app.models import get_weekly_targets, get_weekly_targets_weeks
 from app.models import get_throwing_day_names, getCalendarWorkouts, get_journal_entry_dates
 from flask import render_template, redirect, url_for
 
@@ -22,7 +23,7 @@ def bullpen_report():
 def inszn_home():
     throwing_notes = get_throwing_notes()  
     last_throwing_note = get_last_throwing_note()
-    throwing_plan, drills = get_throwing_plan()
+    throwing_plan, plyo_drills, catch_drills = get_throwing_plan()
     tp_prethrow = get_throwing_plan_prethrow()
     plan_dates = get_inszn_throwing_plan_dates()
     notes_dates = get_throwing_notes_dates()
@@ -35,10 +36,12 @@ def inszn_home():
     player_goals_dates = get_player_goals_dates('pitching')
     throws_breakdown = get_last7d_throw_breakdown()
 
+    tableID = None
     for x in throwing_plan: #get id of throwing plan
         tableID = x['id']
 
-    return render_template('inszn_home.html',throwing_notes = throwing_notes, throwing_plan=throwing_plan, drills=drills, tp_prethrow = tp_prethrow,
+    return render_template('inszn_home.html',throwing_notes = throwing_notes, throwing_plan=throwing_plan,
+                           plyo_drills=plyo_drills, catch_drills=catch_drills, tp_prethrow = tp_prethrow,
                            tableID = tableID, plan_dates = plan_dates, notes_dates = notes_dates, throwing_days = throwing_days,
                            peak_velo = peak_velo, avg_readiness = avg_readiness, acr = acr, throws_breakdown = throws_breakdown,
                            prev_throw_day = prev_throw_day, days_last_game = days_last_game, throws4wk = throws4wk, adjustedthrows4wk = adjustedthrows4wk, avg_velos = avg_velos,
@@ -48,7 +51,8 @@ def inszn_home():
 @app.route('/inszn_throwing_form', methods=["GET", "POST"])
 def inszn_throwing_form():
     return render_template('inszn_throwing_form.html', session_types = THROWING_SESSION_TYPES,
-                           ball_weights = THROWING_BALL_WEIGHTS, throw_types = THROW_TYPES)
+                           ball_weights = THROWING_BALL_WEIGHTS, implement_types = IMPLEMENT_TYPES,
+                           throw_types = THROW_TYPES)
 
 @app.route('/game_form', methods=["GET", "POST"])
 def game_form():
@@ -78,11 +82,14 @@ def workout_dashboard():
     player_goals_dates = get_player_goals_dates('workout')
     workout_notes = get_workout_notes()
     workout_notes_dates = get_workout_notes_dates()
+    weekly_targets = get_weekly_targets()
+    weekly_targets_weeks = get_weekly_targets_weeks()
 
     return render_template('workout_dashboard.html', energy = energy, fatigue = fatigue, motivation = motivation, focus = focus,
                           dates = dates, body_notes = body_notes,
                           player_goals = player_goals, player_goals_dates = player_goals_dates,
                           workout_notes = workout_notes, workout_notes_dates = workout_notes_dates,
+                          weekly_targets = weekly_targets, weekly_targets_weeks = weekly_targets_weeks,
                           wkout_notes_log = wkout_notes_log, wkout_notes_log_dates = wkout_notes_log_dates)
 
 #nothing behind it yet: the page is a placeholder until there is workout data to chart

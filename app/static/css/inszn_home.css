@@ -131,9 +131,11 @@ header h1 span {
   white-space: nowrap;
 }
 
-/* the last-note card is one full-width cell, so it must wrap rather than
+/* single-column notes cards are one full-width cell, so they must wrap rather than
    inherit the nowrap that a table's first column normally gets */
-#last_throwing_note_body td {
+#last_throwing_note_body td,
+#prethrow_notes_body td,
+#drill_notes_body td {
   white-space: normal;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -242,6 +244,11 @@ tbody td:first-child {
 .table-container .section-card:last-child {
   border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
   flex: 1;         /* notes column: takes all remaining space */
+}
+
+.table-container.drills-pair .section-card:first-child,
+.table-container.drills-pair .section-card:last-child {
+  flex: 1 1 50%;
 }
 
 /* ── Table action buttons ────────────────────── */
@@ -743,7 +750,7 @@ td button:hover,
   #PlayerGoals > .section-card thead,   /* Player Plan Goals */
   #GameNotes .section-card thead,       /* Game Notes     */
   #Notes .section-card thead,           /* Throwing Notes */
-  .table-container > .section-card:last-child thead {
+  .table-container:not(.drills-pair) > .section-card:last-child thead {
     display: none;
   }
   /* NOTE: drills theads (Drill Name / Type / Throw Count) stay

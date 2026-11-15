@@ -153,7 +153,8 @@
 
 /* ── Drill Rows ─────────────────────────────── */
 #prethrow-container,
-#drills-container {
+#plyo-drills-container,
+#catch-drills-container {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -161,7 +162,8 @@
 }
 
 .prethrow-row,
-.drill-row {
+.plyo-drill-row,
+.catch-drill-row {
   display: grid;
   gap: 8px;
   padding: 12px;
@@ -176,24 +178,31 @@
   grid-template-columns: 2fr 1fr;
 }
 
-.drill-row {
+.plyo-drill-row {
   grid-template-columns: 2fr 1fr auto 80px;
 }
 
+.catch-drill-row {
+  grid-template-columns: 1fr auto 80px;
+}
+
 .prethrow-row:hover,
-.drill-row:hover {
+.plyo-drill-row:hover,
+.catch-drill-row:hover {
   border-color: var(--border);
 }
 
 /* the row the remove button will act on; the shadow ring thickens the border without resizing the row */
 .prethrow-row.selected,
-.drill-row.selected {
+.plyo-drill-row.selected,
+.catch-drill-row.selected {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
 }
 
 /* inline label inside drill row */
-.drill-row label {
+.plyo-drill-row label,
+.catch-drill-row label {
   font-size: 0.66rem;
   margin-bottom: 0;
   white-space: nowrap;
@@ -280,7 +289,9 @@
   body { padding-left: 14px; padding-right: 14px; }
   #inszn_throwing_plan { padding: 24px 18px 28px; }
   #inszn_throwing_plan h2 { font-size: 1.1rem; }
-  .drill-row { grid-template-columns: 1fr 1fr; }
-  .drill-row label { display: none; }
+  .plyo-drill-row { grid-template-columns: 1fr 1fr; }
+  .catch-drill-row { grid-template-columns: 2fr 1fr; }
+  .plyo-drill-row label,
+  .catch-drill-row label { display: none; }
   .row-2col { grid-template-columns: 1fr; }
 }

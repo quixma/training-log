@@ -137,6 +137,7 @@ header h1 span {
 
 /* ── Inputs, Selects, Textareas ─────────────── */
 .tabcontent form input[type="text"],
+.tabcontent form input[type="number"],
 .tabcontent form input[type="date"],
 .tabcontent form select,
 .tabcontent form textarea {

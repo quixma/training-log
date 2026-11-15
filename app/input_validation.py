@@ -3,7 +3,8 @@ from pydantic import BaseModel, Field
 from datetime import date
 
 class ThrowingLogDrillEntry(BaseModel):
-    throw_type: Optional[Literal["implement", "plyo", "regular", "working_set", "bullpen_high_intent"]] = None
+    implement_type: Optional[Literal["baseball", "plyo", "softball", "club", "football", "javelin"]] = None
+    throw_type: Optional[Literal["warmup", "regular", "working_set", "high_intensity", "bullpen_high_intent"]] = None
     ball_weight: Optional[str] = None
     throw_count: Optional[Annotated[int, Field(gt= 0)]] = None
 
@@ -29,9 +30,18 @@ class ThrowingPlanPrethrowDrillEntry(BaseModel):
     drill_name: Optional[str]
     drill_type: Optional[Literal['Medball', 'CVB', 'AB', 'Club', 'Plyo']]
 
+class ThrowingPlanPlyoDrillEntry(BaseModel):
+    drill_name: Optional[str]
+    drill_type: Optional[Literal['Plyo', 'Mound_Plyo', 'Implement']]
+    throw_count: Optional[str]
+
+class ThrowingPlanCatchDrillEntry(BaseModel):
+    drill_name: Optional[str]
+    throw_count: Optional[str]
+
 class ThrowingPlanDrillEntry(BaseModel):
     drill_name: Optional[str]
-    drill_type: Optional[Literal['Plyo', 'Mound_Plyo', 'Throwing']]
+    drill_type: Optional[Literal['Plyo', 'Mound_Plyo', 'Implement', 'Throwing']]
     throw_count: Optional[str]
 
 class ThrowingPlanModel(BaseModel):
@@ -44,7 +54,9 @@ class ThrowingPlanModel(BaseModel):
     prethrow_notes: Optional[str]
     drill_notes: Optional[str]
     prethrow_drills: list[ThrowingPlanPrethrowDrillEntry]
-    drills: list[ThrowingPlanDrillEntry]
+    plyo_drills: list[ThrowingPlanPlyoDrillEntry] = []
+    catch_drills: list[ThrowingPlanCatchDrillEntry] = []
+    drills: list[ThrowingPlanDrillEntry] = []
 
 class UpdateThrowingPlanModel(BaseModel):
     throwing_sessions: Optional[str]
@@ -87,6 +99,13 @@ class WeightLogModel(BaseModel):
 class WorkoutNotesModel(BaseModel):
     date: date
     notes: Optional[str]
+
+class WeeklyTargetsModel(BaseModel):
+    date: date
+    lift: Annotated[int, Field(ge=0)] = 0
+    armcare: Annotated[int, Field(ge=0)] = 0
+    back: Annotated[int, Field(ge=0)] = 0
+    conditioning: Annotated[int, Field(ge=0)] = 0
 
 class WorkoutExerciseEntry(BaseModel):
     ex_block: Optional[str]

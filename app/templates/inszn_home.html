@@ -184,11 +184,11 @@
     </div>
   </div>
 
-  <!-- Drill Work + Drill Notes -->
-  <div class="table-container">
+  <!-- Plyo Work + Catch Play Work -->
+  <div class="table-container drills-pair">
     <div class="section-card">
       <div class="section-card-header">
-        <h3>Drill Work</h3>
+        <h3>Plyo Work</h3>
       </div>
       <div class="table-scroll">
         <table>
@@ -199,12 +199,12 @@
               <th>Throw Count</th>
             </tr>
           </thead>
-          <tbody id="drills_body">
-            {% for data in drills %}
+          <tbody id="plyo_drills_body">
+            {% for data in plyo_drills %}
             <tr>
-              <td data-label="Drill Name">{{ data[2] }}</td>
-				  <td data-label="Drill Type">{{ data[3] }}</td>
-				  <td data-label="Throw Count">{{ data[5] }}</td>
+              <td data-label="Drill Name">{{ data["drill_name"] }}</td>
+              <td data-label="Drill Type">{{ data["drill_type"] }}</td>
+              <td data-label="Throw Count">{{ data["throw_count"] }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -213,22 +213,47 @@
     </div>
     <div class="section-card">
       <div class="section-card-header">
-        <h3>Drill Notes</h3>
+        <h3>Catch Play Work</h3>
       </div>
       <div class="table-scroll">
         <table>
           <thead>
-            <tr><th>Notes</th></tr>
+            <tr>
+              <th>Drill Name</th>
+              <th>Throw Count</th>
+            </tr>
           </thead>
-          <tbody id="drill_notes_body">
-  				{% for data in throwing_plan %}
-  					<tr id="drill-row">
-   					 <td data-label="Drill Notes">{{ data["d_notes_html"] | safe }}</td>
-  					</tr>
-  				{% endfor %}
-			</tbody>
+          <tbody id="catch_drills_body">
+            {% for data in catch_drills %}
+            <tr>
+              <td data-label="Drill Name">{{ data["drill_name"] }}</td>
+              <td data-label="Throw Count">{{ data["throw_count"] }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <!-- Catch Play/Drill Notes -->
+  <div class="section-card">
+    <div class="section-card-header">
+      <h3>Catch Play/Drill Notes</h3>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Notes</th></tr>
+        </thead>
+        <tbody id="drill_notes_body">
+          {% for data in throwing_plan %}
+            <tr id="drill-row">
+              <td data-label="Catch Play/Drill Notes">{{ data["d_notes_html"] | safe }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
 

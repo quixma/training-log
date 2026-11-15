@@ -12,7 +12,7 @@ function deleteSelectedRow(containerId, rowClass) {
 //clicking or tabbing into a row picks it as the one the remove button acts on. one pick
 //per container. delegated from the document because rows are added after load
 function selectFormRow(event) {
-    const row = event.target.closest('.drill-row, .prethrow-row');
+    const row = event.target.closest('.plyo-drill-row, .catch-drill-row, .prethrow-row');
     if (!row) {
         return;
     }
@@ -26,27 +26,44 @@ function selectFormRow(event) {
 document.addEventListener('click', selectFormRow);
 document.addEventListener('focusin', selectFormRow);
 
-function addDrillRow() {
-    const container = document.getElementById('drills-container');
+function addPlyoDrillRow() {
+    const container = document.getElementById('plyo-drills-container');
     const newRow = document.createElement('div');
-    newRow.classList.add('drill-row');
+    newRow.classList.add('plyo-drill-row');
     newRow.innerHTML = `
-      <input type="text" name="drill_name[]" placeholder="Drill Name">
-      <select autocomplete="off" name="drill_type[]">
-      	<option value =""> Drill Type </option>
-      	<option value = "Plyo">Plyo</option>
-      	<option value = "Mound_Plyo">Mound Plyo</option>
-      	<option value = "Throwing">Throwing</option>
+      <input type="text" name="plyo_drill_name[]" placeholder="Drill Name">
+      <select autocomplete="off" name="plyo_drill_type[]">
+      	<option value="">Drill Type</option>
+      	<option value="Plyo">Plyo</option>
+      	<option value="Mound_Plyo">Mound Plyo</option>
+      	<option value="Implement">Implement</option>
       </select>
-     <label for="drill_throw_count[]">Throws:</label>
-  	  <input type="text" id="drill_throw_count[]" name="drill_throw_count[]">
+      <label for="plyo_throw_count[]">Throws</label>
+      <input type="text" id="plyo_throw_count[]" name="plyo_throw_count[]" placeholder="0">
     `;
     container.appendChild(newRow);
     clearRow(newRow);
 }
 
-function deleteDrillRow() {
-    deleteSelectedRow('drills-container', 'drill-row');
+function deletePlyoDrillRow() {
+    deleteSelectedRow('plyo-drills-container', 'plyo-drill-row');
+}
+
+function addCatchDrillRow() {
+    const container = document.getElementById('catch-drills-container');
+    const newRow = document.createElement('div');
+    newRow.classList.add('catch-drill-row');
+    newRow.innerHTML = `
+      <input type="text" name="catch_drill_name[]" placeholder="Drill Name">
+      <label for="catch_throw_count[]">Throws</label>
+      <input type="text" id="catch_throw_count[]" name="catch_throw_count[]" placeholder="0">
+    `;
+    container.appendChild(newRow);
+    clearRow(newRow);
+}
+
+function deleteCatchDrillRow() {
+    deleteSelectedRow('catch-drills-container', 'catch-drill-row');
 }
 
 function addPreThrowDrillRow() {

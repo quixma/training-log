@@ -14,6 +14,7 @@
 
 <!-- Tab Nav -->
 <div class="tab">
+  <button class="tablinks" onclick="openTab(event, 'PlayerGoals')">Player Plan Goals</button>
   <button class="tablinks active" onclick="openTab(event, 'workout_survey')">Workout + Survey</button>
   <button class="tablinks tab-link" onclick="window.location.href='{{ url_for('training_calendar') }}'">Training Calendar</button>
   <button class="tablinks tab-link" onclick="window.location.href='{{ url_for('lifting_forms') }}'">Workout Input/Edit</button>
@@ -21,8 +22,8 @@
 </div>
 
 
-<!-- ══ SURVEY TAB ════════════════════════════ -->
-<div id="workout_survey" class="tabcontent active">
+<!-- ══ PLAYER PLAN GOALS TAB ═════════════════ -->
+<div id="PlayerGoals" class="tabcontent">
 
   <!-- Player Plan Goals -->
   <div class="section-card">
@@ -63,11 +64,58 @@
     </div>
   </div>
 
-  <!-- Weekly Structure/Progression -->
-  <!-- every save writes a new dated row, so the select is a history, not a filter -->
+</div><!-- end #PlayerGoals -->
+
+
+<!-- ══ SURVEY TAB ════════════════════════════ -->
+<div id="workout_survey" class="tabcontent active">
+
+  <!-- Weekly Targets + Progression/Workout Notes -->
+  <!-- split into standing weekly targets (tracked Sun-Sat against the training calendar)
+       and dated progression/workout notes -->
   <div class="section-card">
     <div class="section-card-header">
-      <h3>Weekly Structure/Progression</h3>
+      <h3>Weekly Targets</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <select autocomplete="off" id="retrieve-weekly-targets">
+          <option value="">View Prior Weeks</option>
+          {% for wk in weekly_targets_weeks %}
+          <option value='{{ wk["week_start"] }}'>{{ wk["week_label"] }}</option>
+          {% endfor %}
+        </select>
+        <button id="editWeeklyTargets" class="btn-action">Update Targets</button>
+      </div>
+    </div>
+    <div class="table-scroll subsection-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Week (Sun – Sat)</th>
+            <th>Lift</th>
+            <th>Armcare</th>
+            <th>Back</th>
+            <th>Conditioning</th>
+          </tr>
+        </thead>
+        <tbody id="weekly_targets_body">
+          <tr id="targets-data-row"
+              data-week-start="{{ weekly_targets['week_start'] }}"
+              data-lift="{{ weekly_targets['lift_target'] }}"
+              data-armcare="{{ weekly_targets['armcare_target'] }}"
+              data-back="{{ weekly_targets['back_target'] }}"
+              data-conditioning="{{ weekly_targets['conditioning_target'] }}">
+            <td data-label="Week (Sun – Sat)">{{ weekly_targets["week_label"] }}</td>
+            <td data-label="Lift">{{ weekly_targets["lift_done"] }} / {{ weekly_targets["lift_target"] }}</td>
+            <td data-label="Armcare">{{ weekly_targets["armcare_done"] }} / {{ weekly_targets["armcare_target"] }}</td>
+            <td data-label="Back">{{ weekly_targets["back_done"] }} / {{ weekly_targets["back_target"] }}</td>
+            <td data-label="Conditioning">{{ weekly_targets["conditioning_done"] }} / {{ weekly_targets["conditioning_target"] }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section-card-header">
+      <h3>Progression/Workout Notes</h3>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         <select autocomplete="off" id="retrieve-workout-notes">
           <option value="">View Prior Entries</option>
@@ -75,7 +123,7 @@
           <option value='{{ data["date"] }}'>{{ data["date"] }}</option>
           {% endfor %}
         </select>
-        <button id="editWorkoutNotes" class="btn-action">Update Structure</button>
+        <button id="editWorkoutNotes" class="btn-action">Update Notes</button>
       </div>
     </div>
     <div class="table-scroll">
@@ -83,13 +131,13 @@
         <thead>
           <tr>
             <th>Date</th>
-            <th>Structure / Progression</th>
+            <th>Progression/Workout Notes</th>
           </tr>
         </thead>
         <tbody id="workout_notes_body">
           <tr id="notes-data-row" data-notes="{{ workout_notes["notes"] if workout_notes else "" }}">
             <td data-label="Date">{{ workout_notes["date"] if workout_notes else "" }}</td>
-            <td data-label="Structure / Progression">{{ (workout_notes["notes_html"] | safe) if workout_notes else "" }}</td>
+            <td data-label="Progression/Workout Notes">{{ (workout_notes["notes_html"] | safe) if workout_notes else "" }}</td>
           </tr>
         </tbody>
       </table>
@@ -236,11 +284,44 @@
   </div>
 </div>
 
-<!-- ── Update Weekly Structure/Progression Modal ─── -->
+<!-- ── Update Weekly Targets Modal ──────────────── -->
+<div id="editWeeklyTargets-modal" class="modal">
+  <div class="modal-inner">
+    <div class="modal-header">
+      <h2>Update Weekly Targets</h2>
+      <button class="modal-close" data-modal="editWeeklyTargets-modal">&#x2715;</button>
+    </div>
+    <div class="modal-content">
+      <div class="field-group">
+        <label for="targets-date">Date</label>
+        <input type="date" id="targets-date" name="date">
+      </div>
+      <div class="field-group">
+        <label for="targets-lift">Lift</label>
+        <input type="number" id="targets-lift" name="lift" min="0" step="1">
+      </div>
+      <div class="field-group">
+        <label for="targets-armcare">Armcare</label>
+        <input type="number" id="targets-armcare" name="armcare" min="0" step="1">
+      </div>
+      <div class="field-group">
+        <label for="targets-back">Back</label>
+        <input type="number" id="targets-back" name="back" min="0" step="1">
+      </div>
+      <div class="field-group">
+        <label for="targets-conditioning">Conditioning</label>
+        <input type="number" id="targets-conditioning" name="conditioning" min="0" step="1">
+      </div>
+      <button id="saveWeeklyTargets" class="btn-save">Save Targets</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Update Progression/Workout Notes Modal ─── -->
 <div id="editWorkoutNotes-modal" class="modal">
   <div class="modal-inner">
     <div class="modal-header">
-      <h2>Update Weekly Structure/Progression</h2>
+      <h2>Update Progression/Workout Notes</h2>
       <button class="modal-close" data-modal="editWorkoutNotes-modal">&#x2715;</button>
     </div>
     <div class="modal-content">

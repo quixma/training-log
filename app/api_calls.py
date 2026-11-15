@@ -1,9 +1,9 @@
 from app import app
-from app.input_validation import UpdateThrowingPlanModel, PlayerGoalsModel, UpdateWorkoutModel, UpdateWarmupModel, UpdateThrowingDayModel, WorkoutNotesModel, WeightLogModel
+from app.input_validation import UpdateThrowingPlanModel, PlayerGoalsModel, UpdateWorkoutModel, UpdateWarmupModel, UpdateThrowingDayModel, WorkoutNotesModel, WeeklyTargetsModel, WeightLogModel
 from app.models import get_db_connection, get_warmup_by_name, get_workout_by_name, get_workout_names, WORKOUT_TYPES, get_weight_log, get_previous_weight_log
 from app.models import CALENDAR_ORDER_BY
 from app.models import get_throwing_day_by_name, get_bodyNotes, get_workoutLogNotes, get_throwing_workouts_by_name, get_warmup_names
-from app.models import get_workout_notes, get_player_goals
+from app.models import get_workout_notes, get_weekly_targets, get_player_goals, split_throwing_plan_drills
 from app.models import get_workout_for_edit, get_warmup_for_edit, get_throwing_day_for_edit
 from app.models import update_workout, update_warmup, update_throwing_day, save_weight_log
 from app.models import delete_workout, delete_warmup, delete_throwing_day, blank_to_none
@@ -383,6 +383,7 @@ def getInsznThrowingPlan():
     drills = cursor.execute("Select * from throwing_plan_drills Where sessionId = ?", (rdict["id"],)).fetchall() #gets drills based on id from first query
     pre = cursor.execute("Select * from throwing_plan_prethrow Where sessionID = ?", (rdict["id"],)).fetchall()
     
+    plyo_drills, catch_drills = split_throwing_plan_drills(drills)
     drdict = {}
     drdict["drills"] = [dict(row) for row in drills] #gets each individual drill and appends to dict.
     predict = {}
@@ -391,6 +392,8 @@ def getInsznThrowingPlan():
     allData = { #combines into one dict to pass back to javascript
         "tp": rdict,
         "drills": drdict,
+        "plyo_drills": plyo_drills,
+        "catch_drills": catch_drills,
         "prethrow": predict
         }
     conn.close()
@@ -749,6 +752,50 @@ def getWorkoutNotes():
     return jsonify(result)
 
 
+@app.route("/api/addWeeklyTargets", methods = ["POST"])
+def addWeeklyTargets():
+    data = request.get_json(silent=True) or {}
+    targets = {
+        "date": None if data.get("date") == "" else data.get("date"),
+        "lift": 0 if data.get("lift") in (None, "") else data.get("lift"),
+        "armcare": 0 if data.get("armcare") in (None, "") else data.get("armcare"),
+        "back": 0 if data.get("back") in (None, "") else data.get("back"),
+        "conditioning": 0 if data.get("conditioning") in (None, "") else data.get("conditioning"),
+    }
+
+    try:
+        validated = WeeklyTargetsModel(**targets)
+    except ValidationError as e:
+        return jsonify(e.errors()), 400
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "INSERT INTO weekly_targets (date, lift, armcare, back, conditioning) VALUES (?,?,?,?,?)",
+        (validated.date.isoformat(), validated.lift, validated.armcare, validated.back, validated.conditioning),
+    )
+    conn.commit()
+    conn.close()
+
+    return jsonify({"status": "targets saved"}), 200
+
+
+@app.route("/api/getWeeklyTargets", methods = ["POST"])
+def getWeeklyTargets():
+    data = request.get_json(silent=True) or {}
+    ref_date = data.get("week_start") or data.get("date")
+
+    if not ref_date:
+        return jsonify({"error": "week_start is required"}), 400
+
+    try:
+        result = get_weekly_targets(ref_date)
+    except ValueError:
+        return jsonify({"error": "date must be YYYY-MM-DD"}), 400
+
+    return jsonify(result), 200
+
+
 
 #── editing saved workouts, warmups and throwing days ────────────────────
 
@@ -976,6 +1023,8 @@ def updateCalendarWorkouts():
     date = data.get("date")
     workouts = data.get("workouts")
     deleted = data.get("deleted")
+    moved = data.get("moved")
+    move_to = data.get("move_to")
     
     try:
         date = datetime.strptime(date, "%Y-%m-%d").strftime("%Y-%m-%d")
@@ -986,8 +1035,10 @@ def updateCalendarWorkouts():
         workouts = []
     if deleted is None:
         deleted = []
-    if not isinstance(workouts, list) or not isinstance(deleted, list):
-        return jsonify({"error": "workouts and deleted must be lists"}), 400
+    if moved is None:
+        moved = []
+    if not isinstance(workouts, list) or not isinstance(deleted, list) or not isinstance(moved, list):
+        return jsonify({"error": "workouts, deleted and moved must be lists"}), 400
     
     #ids arrive from the browser, so nothing guarantees they are integers or that they
     #belong to this date. every statement below is scoped by session_id for that reason.
@@ -1004,6 +1055,18 @@ def updateCalendarWorkouts():
     for workout_id in deleted:
         if not is_int(workout_id):
             return jsonify({"error": "deleted must be a list of integer ids"}), 400
+
+    for workout_id in moved:
+        if not is_int(workout_id):
+            return jsonify({"error": "moved must be a list of integer ids"}), 400
+
+    if moved:
+        try:
+            move_to = datetime.strptime(move_to, "%Y-%m-%d").strftime("%Y-%m-%d")
+        except (ValueError, TypeError):
+            return jsonify({"error": "move_to must be YYYY-MM-DD"}), 400
+    else:
+        move_to = None
     
     conn = get_db_connection()
     conn.execute("PRAGMA foreign_keys = ON")
@@ -1021,14 +1084,38 @@ def updateCalendarWorkouts():
             cursor.execute("DELETE from training_calendar_daily_wkouts WHERE ID = ? AND session_id = ?",
                            (workout_id, session_id))
         
+        moved_workouts = None
+        if moved and move_to != date:
+            target_session = cursor.execute(
+                "INSERT INTO training_calendar (workout_date) VALUES (?) ON CONFLICT(workout_date) DO UPDATE SET workout_date = excluded.workout_date RETURNING ID",
+                (move_to,)).fetchone()
+            target_session_id = target_session["ID"]
+            for workout_id in moved:
+                if workout_id in deleted:
+                    continue
+                cursor.execute("UPDATE training_calendar_daily_wkouts SET session_id = ? WHERE ID = ? AND session_id = ?",
+                               (target_session_id, workout_id, session_id))
+                if cursor.rowcount > 0:
+                    cursor.execute("UPDATE workout_weight_log SET date_completed = ? WHERE daily_workout_id = ?",
+                                   (move_to, workout_id))
+        
         for flag, ids in ((1, completed_ids), (0, cleared_ids)):
             for workout_id in ids:
                 if workout_id in deleted:
                     continue
-                cursor.execute("UPDATE training_calendar_daily_wkouts SET completed = ? WHERE ID = ? AND session_id = ?",
-                               (flag, workout_id, session_id))
+                if move_to and move_to != date and workout_id in moved:
+                    cursor.execute("UPDATE training_calendar_daily_wkouts SET completed = ? WHERE ID = ? AND session_id = ?",
+                                   (flag, workout_id, target_session_id))
+                else:
+                    cursor.execute("UPDATE training_calendar_daily_wkouts SET completed = ? WHERE ID = ? AND session_id = ?",
+                                   (flag, workout_id, session_id))
+        
+        if moved and move_to != date:
+            moved_workouts = calendar_day(cursor, target_session_id)
         
         saved = calendar_day(cursor, session_id)
+        if moved and move_to == date:
+            moved_workouts = saved
     except Exception as e:
         conn.close()
         return jsonify({"error": str(e)}), 400
@@ -1036,4 +1123,8 @@ def updateCalendarWorkouts():
     conn.commit()
     conn.close()
     
-    return jsonify({"status": "update complete", "workouts": saved}), 200
+    response = {"status": "update complete", "workouts": saved}
+    if moved:
+        response["moved_to"] = move_to
+        response["moved_workouts"] = moved_workouts
+    return jsonify(response), 200

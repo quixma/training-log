@@ -76,24 +76,38 @@
     <textarea id="prethrow-notes" name="prethrow_notes"></textarea>
   </div>
  
-  <!-- Drill Work -->
-  <h3>Drill Work</h3>
-  <div id="drills-container">
-    <div class="drill-row">
-      <input type="text" name="drill_name[]" placeholder="Drill Name">
-      <select autocomplete="off" name="drill_type[]">
+  <!-- Plyo Work -->
+  <h3>Plyo Work</h3>
+  <div id="plyo-drills-container">
+    <div class="plyo-drill-row">
+      <input type="text" name="plyo_drill_name[]" placeholder="Drill Name">
+      <select autocomplete="off" name="plyo_drill_type[]">
         <option value="">Drill Type</option>
         <option value="Plyo">Plyo</option>
         <option value="Mound_Plyo">Mound Plyo</option>
-        <option value="Throwing">Throwing</option>
+        <option value="Implement">Implement</option>
       </select>
-      <label for="drill_throw_count[]">Throws</label>
-      <input type="text" id="drill_throw_count[]" name="drill_throw_count[]" placeholder="0">
+      <label for="plyo_throw_count[]">Throws</label>
+      <input type="text" id="plyo_throw_count[]" name="plyo_throw_count[]" placeholder="0">
     </div>
   </div>
   <div class="btn-group">
-    <button type="button" onclick="addDrillRow()">+ Add Drill</button>
-    <button type="button" class="btn-delete" onclick="deleteDrillRow()">Remove Drill</button>
+    <button type="button" onclick="addPlyoDrillRow()">+ Add Drill</button>
+    <button type="button" class="btn-delete" onclick="deletePlyoDrillRow()">Remove Drill</button>
+  </div>
+
+  <!-- Catch Play Work -->
+  <h3>Catch Play Work</h3>
+  <div id="catch-drills-container">
+    <div class="catch-drill-row">
+      <input type="text" name="catch_drill_name[]" placeholder="Drill Name">
+      <label for="catch_throw_count[]">Throws</label>
+      <input type="text" id="catch_throw_count[]" name="catch_throw_count[]" placeholder="0">
+    </div>
+  </div>
+  <div class="btn-group">
+    <button type="button" onclick="addCatchDrillRow()">+ Add Drill</button>
+    <button type="button" class="btn-delete" onclick="deleteCatchDrillRow()">Remove Drill</button>
   </div>
  
   <div class="field-group">

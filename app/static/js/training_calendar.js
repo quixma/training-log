@@ -57,6 +57,8 @@ const el = {
     year: document.getElementById("year"),
     reminders: document.getElementById("reminderList"),
     reminderTitle: document.getElementById("reminderTitle"),
+    moveTargetGroup: document.getElementById("moveTargetGroup"),
+    moveTargetDate: document.getElementById("moveTargetDate"),
     saveReminders: document.getElementById("saveReminders"),
     todayDate: document.getElementById("todayDate"),
     rows: document.getElementById("workoutRows"),
@@ -298,6 +300,8 @@ function displayReminders() {
     });
 
     el.reminders.innerHTML = "";
+    if (el.moveTargetGroup) el.moveTargetGroup.hidden = true;
+    if (el.moveTargetDate) el.moveTargetDate.value = "";
     el.saveReminders.hidden = !list.length;
     markJournalLinks();
 
@@ -314,7 +318,16 @@ function displayReminders() {
     });
 }
 
-// one row of the day's list. both checkboxes only stage intent — saveReminders()
+function syncMoveTargetState() {
+    if (!el.moveTargetGroup) return;
+    const anyMoved = !!el.reminders.querySelector(".reminder-move:checked");
+    el.moveTargetGroup.hidden = !anyMoved;
+    if (!anyMoved && el.moveTargetDate) {
+        el.moveTargetDate.value = "";
+    }
+}
+
+// one row of the day's list. the checkboxes only stage intent — saveReminders()
 // reads them back off the DOM, so nothing here writes to events or the db.
 function buildReminder(event) {
     const label = event.name || event.type;
@@ -347,7 +360,7 @@ function buildReminder(event) {
     body.className = "reminder-body";
     body.append(title, sub);
 
-    // the body is the click target, not the <li>: the complete and delete checkboxes sit
+    // the body is the click target, not the <li>: the complete, move and delete checkboxes sit
     // on either side of it and their change handlers must not fire from opening a modal
     const workout = event;   // buildReminder's parameter is the workout, not a DOM event
     body.classList.add("is-clickable");
@@ -358,22 +371,45 @@ function buildReminder(event) {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSessionModal(workout); }
     });
 
+    const move = document.createElement("input");
+    move.type = "checkbox";
+    move.className = "reminder-move";
+    move.setAttribute("aria-label", "Move " + label + " to another day");
+    move.title = "Move to another day on save";
+
     const remove = document.createElement("input");
     remove.type = "checkbox";
     remove.className = "reminder-delete";
     remove.setAttribute("aria-label", "Delete " + label);
     remove.title = "Delete on save";
+
+    // a row cannot be both moved and deleted, so staging one clears the other
+    move.addEventListener("change", function () {
+        item.classList.toggle("is-staged-move", move.checked);
+        if (move.checked && remove.checked) {
+            remove.checked = false;
+            item.classList.remove("is-staged-delete");
+            check.disabled = false;
+        }
+        syncMoveTargetState();
+    });
+
     // a row cannot be both completed and deleted, so staging one drops the other
     remove.addEventListener("change", function () {
         item.classList.toggle("is-staged-delete", remove.checked);
         if (remove.checked) {
             check.checked = false;
             item.classList.remove("is-done");
+            if (move.checked) {
+                move.checked = false;
+                item.classList.remove("is-staged-move");
+                syncMoveTargetState();
+            }
         }
         check.disabled = remove.checked;
     });
 
-    item.append(check, body, remove);
+    item.append(check, body, move, remove);
     return item;
 }
 
@@ -381,28 +417,52 @@ async function saveReminders() {
     const date = toISO(selected);
     const workouts = [];
     const deleted = [];
+    const moved = [];
 
     el.reminders.querySelectorAll("li[data-id]").forEach(function (item) {
         const id = Number(item.dataset.id);
-        if (item.querySelector(".reminder-delete").checked) {
+        const removeEl = item.querySelector(".reminder-delete");
+        const moveEl = item.querySelector(".reminder-move");
+        if (removeEl && removeEl.checked) {
             deleted.push(id);
         } else {
+            if (moveEl && moveEl.checked) {
+                moved.push(id);
+            }
             workouts.push({ id: id, done: item.querySelector(".reminder-check").checked });
         }
     });
 
-    if (!workouts.length && !deleted.length) return;
+    if (!workouts.length && !deleted.length && !moved.length) return;
+
+    let moveTo = null;
+    if (moved.length) {
+        moveTo = el.moveTargetDate ? el.moveTargetDate.value : "";
+        if (!moveTo) {
+            alert("Pick a date to move the selected workout" + (moved.length > 1 ? "s" : "") + " to.");
+            if (el.moveTargetDate) el.moveTargetDate.focus();
+            return;
+        }
+    }
 
     if (deleted.length && !confirm("Delete " + deleted.length + " workout" +
         (deleted.length > 1 ? "s" : "") + "? This cannot be undone.")) {
         return;
     }
 
-    const result = await postJSON('/api/updateCalendarWorkouts',
-        { date: date, workouts: workouts, deleted: deleted }, 'Update failed');
+    const payload = { date: date, workouts: workouts, deleted: deleted };
+    if (moved.length) {
+        payload.moved = moved;
+        payload.move_to = moveTo;
+    }
+
+    const result = await postJSON('/api/updateCalendarWorkouts', payload, 'Update failed');
     if (!result) return;
 
     replaceDay(date, result.workouts);
+    if (result.moved_to && Array.isArray(result.moved_workouts)) {
+        replaceDay(result.moved_to, result.moved_workouts);
+    }
     showCalendar(currentMonth, currentYear);
 }
 
@@ -947,8 +1007,20 @@ function throwingDayMarkup(day) {
         "<th>Throws</th><th>Notes</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
 }
 
+// inputting a weight or updating sets/reps automatically marks the exercise completed
+function autoCheckWeightRow(event) {
+    if (!event.target.matches(".row-weight-value, .row-sets-reps-done")) return;
+    const row = event.target.closest(".weight-row");
+    if (!row) return;
+    const checkbox = row.querySelector(".row-completed");
+    if (checkbox) {
+        checkbox.checked = true;
+    }
+}
+
 document.getElementById("addWeightRow").addEventListener("click", addWeightRow);
 document.getElementById("removeWeightRow").addEventListener("click", removeWeightRow);
 weightRows.addEventListener("click", selectWeightRow);
 weightRows.addEventListener("focusin", selectWeightRow);
+weightRows.addEventListener("input", autoCheckWeightRow);
 document.getElementById("saveWeightLog").addEventListener("click", submitWeightLog);

@@ -212,14 +212,16 @@ async function GetThrowingPlan() { //update for pre throw as well.
 
         const data = await response.json();
         tp = data.tp;
-        dr = data.drills;
+        plyo = data.plyo_drills || [];
+        catchPlay = data.catch_drills || [];
         pre = data.prethrow;
-        UpdateThrowingPlanTable(tp, dr.drills, pre.drills) //dr.drills subarray of actual drills inside object passed back from flask
+        UpdateThrowingPlanTable(tp, plyo, catchPlay, pre.drills)
     }
 }
-function UpdateThrowingPlanTable(tp, dr, pre) {
+function UpdateThrowingPlanTable(tp, plyo, catchPlay, pre) {
     const table = document.getElementById('throwing_plan_body');
-    const drillTable = document.getElementById('drills_body');
+    const plyoTable = document.getElementById('plyo_drills_body');
+    const catchTable = document.getElementById('catch_drills_body');
     const drillNotesTable = document.getElementById('drill_notes_body');
     const prethrowTable = document.getElementById('prethrowdrills_body');
     const prethrowNotesTable = document.getElementById('prethrow_notes_body');
@@ -238,12 +240,19 @@ function UpdateThrowingPlanTable(tp, dr, pre) {
     drillNotes_row.cells[0].innerText = tp['drill_notes'];
     prethrowNotes_row.cells[0].innerText = tp['prethrow_notes'];
 
-    drillTable.innerHTML = "";
-    dr.forEach(dr => {
-        const row = drillTable.insertRow();
-        addCell(row, "Drill Name").innerText = dr.drill_name;
-        addCell(row, "Drill Type").innerText = dr.drill_type;
-        addCell(row, "Throw Count").innerText = dr.throw_count;
+    plyoTable.innerHTML = "";
+    plyo.forEach(dr => {
+        const row = plyoTable.insertRow();
+        addCell(row, "Drill Name").innerText = dr.drill_name || "";
+        addCell(row, "Drill Type").innerText = dr.drill_type || "";
+        addCell(row, "Throw Count").innerText = dr.throw_count || "";
+    })
+
+    catchTable.innerHTML = "";
+    catchPlay.forEach(dr => {
+        const row = catchTable.insertRow();
+        addCell(row, "Drill Name").innerText = dr.drill_name || "";
+        addCell(row, "Throw Count").innerText = dr.throw_count || "";
     })
 
     prethrowTable.innerHTML = "";
@@ -616,13 +625,16 @@ function throwsBreakdownOptions(isNarrow, breakdown) {
                 //a fixed seven-day window, so every day keeps its label
                 ticks: {
                     ...PitchCharts.dateTicks(isNarrow, false),
-                    //each date carries the day's total and adjusted throws; on a phone the counts
-                    //drop to a second line because seven labels do not fit side by side
+                    font: { size: isNarrow ? 8 : 11 },
+                    //each date shows month/day on the first line with throw and workload counts stacked
+                    //below it so seven labels fit side by side on a phone without colliding
                     callback: function (value, index) {
                         const d = breakdown[index];
-                        const total = '(' + d.total_throws + ' | ' + d.adjusted_throws + ' adj)';
-                        const day = d.date;
-                        return isNarrow ? [PitchCharts.shortDate(day), total] : day + ' ' + total;
+                        const day = PitchCharts.shortDate(d.date);
+                        const adj = Math.round((d.adjusted_throws || 0) * 10) / 10;
+                        return isNarrow
+                            ? [day, String(d.total_throws), adj + ' adj']
+                            : [day, '(' + d.total_throws + ' | ' + d.adjusted_throws + ' adj)'];
                     }
                 }
             },

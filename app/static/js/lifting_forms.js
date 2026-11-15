@@ -6,6 +6,14 @@ function openTab(evt, tabName) {
     evt.currentTarget.classList.add('active');
 }
 
+function syncExCountInput(containerId = 'ex-container-workout') {
+    const container = document.getElementById(containerId);
+    const numInput = document.getElementById('num-exercises');
+    if (container && numInput) {
+        numInput.value = container.querySelectorAll('.ex-row').length;
+    }
+}
+
 function addExRow(containerId, rowClass = 'ex-row') {
     const container = document.getElementById(containerId);
     const newRow = document.createElement('div');
@@ -18,6 +26,7 @@ function addExRow(containerId, rowClass = 'ex-row') {
     `;
     container.appendChild(newRow);
     clearRow(newRow);
+    syncExCountInput(containerId);
 }
 
 //removes the row the user picked; with nothing picked it falls back to the last row
@@ -33,6 +42,42 @@ function deleteFormRow(containerId, rowClass) {
 
 function deleteExRow(containerId, rowClass = 'ex-row') {
     deleteFormRow(containerId, rowClass);
+    syncExCountInput(containerId);
+}
+
+function setExRowCount(count, containerId = 'ex-container-workout', rowClass = 'ex-row') {
+    const target = parseInt(count, 10);
+    if (isNaN(target) || target < 1) return;
+
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    let currentRows = container.querySelectorAll(`.${rowClass}`);
+    while (currentRows.length < target) {
+        addExRow(containerId, rowClass);
+        currentRows = container.querySelectorAll(`.${rowClass}`);
+    }
+    while (currentRows.length > target) {
+        // prefer removing empty rows from the bottom before removing any row with data
+        let rowToRemove = currentRows[currentRows.length - 1];
+        for (let i = currentRows.length - 1; i >= 0; i--) {
+            const inputs = currentRows[i].querySelectorAll('input');
+            const isEmpty = Array.from(inputs).every(inp => !inp.value.trim());
+            if (isEmpty) {
+                rowToRemove = currentRows[i];
+                break;
+            }
+        }
+        rowToRemove.remove();
+        currentRows = container.querySelectorAll(`.${rowClass}`);
+    }
+}
+
+const numExercisesInput = document.getElementById('num-exercises');
+if (numExercisesInput) {
+    numExercisesInput.addEventListener('input', () => {
+        setExRowCount(numExercisesInput.value);
+    });
 }
 
 //clicking or tabbing into a row of the new workout / throwing day forms picks it as the
@@ -54,7 +99,7 @@ document.addEventListener('click', selectFormRow);
 document.addEventListener('focusin', selectFormRow);
 
 //ball weights offered by the throwing day form's drill rows; mirrors THROWING_BALL_WEIGHTS in models.py
-const BALL_WEIGHTS = ['3', '3.5', '4', '5', '6', '7', '9', '11', '16', '21', '32', '48', '64', 'jav', 'football', 'club', 'volleyball', 'tennis'];
+const BALL_WEIGHTS = ['3', '3.5', '4', '5', '6', '7', '9', '11', '16', '21', '32', '48', '64'];
 
 //drill rows for the throwing day form. Parameterized by container and field prefix so the plyo and
 //throwing blocks can post as two separate sets of arrays from the same page.

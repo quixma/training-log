@@ -74,8 +74,14 @@
   <h3>Session Breakdown</h3>
   <div id="drills-container">
     <div class="drill-row">
+      <select autocomplete="off" name="implement_type[]">
+        <option value="">Implement</option>
+        {% for value, label in implement_types %}
+        <option value="{{ value }}">{{ label }}</option>
+        {% endfor %}
+      </select>
       <select autocomplete="off" name="throw_type[]">
-        <option value="">Throw Type</option>
+        <option value="">Intensity</option>
         {% for value, label in throw_types %}
         <option value="{{ value }}">{{ label }}</option>
         {% endfor %}

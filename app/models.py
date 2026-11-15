@@ -2,6 +2,7 @@ import sqlite3
 import os
 import io
 import re
+from datetime import date as dt_date, datetime, timedelta
 import pandas as pd
 from config import Config
 
@@ -49,6 +50,30 @@ def get_last_throwing_note():
         "id": row["id"],
     }
 
+CATCH_PLAY_DRILL_TYPES = ('Throwing', 'Catch_Play', 'Pitching')
+
+def split_throwing_plan_drills(drills):
+    plyo_drills = []
+    catch_drills = []
+    for row in (drills or []):
+        name = row["drill_name"] or ""
+        dtype = row["drill_type"] or ""
+        count = row["throw_count"] or ""
+        if not name and not dtype and not count:
+            continue
+        entry = {
+            "id": row["id"],
+            "sessionId": row["sessionId"],
+            "drill_name": name,
+            "drill_type": dtype,
+            "throw_count": count,
+        }
+        if dtype in CATCH_PLAY_DRILL_TYPES:
+            catch_drills.append(entry)
+        else:
+            plyo_drills.append(entry)
+    return plyo_drills, catch_drills
+
 def get_throwing_plan():
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -81,8 +106,10 @@ def get_throwing_plan():
             "pt_notes_html": pt_notes.replace(".", ".<br>"),
             "id": row['id'],
             })
+
+    plyo_drills, catch_drills = split_throwing_plan_drills(drills)
        
-    return (updatedThrowing_plan, drills)
+    return (updatedThrowing_plan, plyo_drills, catch_drills)
 
 def get_throwing_plan_prethrow():
     conn = get_db_connection()
@@ -174,6 +201,97 @@ def get_workout_notes_dates():
     conn.close()
     return dates
 
+#the four workout categories tracked in the weekly targets panel: (key, display label, calendar workout_type)
+WEEKLY_TARGET_CATEGORIES = (
+    ("lift", "Lift", "Lift"),
+    ("armcare", "Armcare", "Armcare"),
+    ("back", "Back", "Back/Core"),
+    ("conditioning", "Conditioning", "Conditioning"),
+)
+
+def get_week_bounds(ref_date=None):
+    #each tracking week runs Sunday through Saturday; any date inside a week snaps to that
+    #week's Sunday start and Saturday end
+    if ref_date is None:
+        d = dt_date.today()
+    elif isinstance(ref_date, dt_date):
+        d = ref_date
+    else:
+        d = datetime.strptime(str(ref_date).strip(), "%Y-%m-%d").date()
+
+    days_since_sunday = (d.weekday() + 1) % 7
+    week_start = d - timedelta(days=days_since_sunday)
+    week_end = week_start + timedelta(days=6)
+    return week_start.isoformat(), week_end.isoformat()
+
+def get_weekly_targets(ref_date=None):
+    #standing targets carry forward week to week until a newer row is saved, so the active
+    #targets for a Sunday-Saturday week are the newest row saved on or before that Saturday
+    week_start, week_end = get_week_bounds(ref_date)
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    target_row = cursor.execute(
+        "SELECT date, lift, armcare, back, conditioning FROM weekly_targets WHERE date <= ? ORDER BY date DESC, id DESC LIMIT 1",
+        (week_end,),
+    ).fetchone()
+    if target_row is None:
+        #when viewing a prior week before the first target row's date, fall back to the earliest saved targets
+        target_row = cursor.execute(
+            "SELECT date, lift, armcare, back, conditioning FROM weekly_targets ORDER BY date ASC, id ASC LIMIT 1"
+        ).fetchone()
+
+    completed_rows = cursor.execute(
+        """SELECT w.workout_type, COUNT(*) AS done_count
+           FROM training_calendar_daily_wkouts w
+           JOIN training_calendar c ON c.ID = w.session_id
+           WHERE c.workout_date >= ? AND c.workout_date <= ?
+             AND w.completed = 1
+           GROUP BY w.workout_type""",
+        (week_start, week_end),
+    ).fetchall()
+    conn.close()
+
+    counts = {row["workout_type"]: row["done_count"] for row in completed_rows}
+
+    return {
+        "week_start": week_start,
+        "week_end": week_end,
+        "week_label": f"{week_start} – {week_end}",
+        "target_date": target_row["date"] if target_row else None,
+        "lift_target": target_row["lift"] if target_row else 0,
+        "armcare_target": target_row["armcare"] if target_row else 0,
+        "back_target": target_row["back"] if target_row else 0,
+        "conditioning_target": target_row["conditioning"] if target_row else 0,
+        "lift_done": counts.get("Lift", 0),
+        "armcare_done": counts.get("Armcare", 0),
+        "back_done": counts.get("Back/Core", 0),
+        "conditioning_done": counts.get("Conditioning", 0),
+    }
+
+def get_weekly_targets_weeks():
+    #every Sunday-Saturday week that has calendar workouts or saved targets, plus the current week
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cal_dates = [row[0] for row in cursor.execute("SELECT workout_date FROM training_calendar").fetchall() if row[0]]
+    target_dates = [row[0] for row in cursor.execute("SELECT date FROM weekly_targets").fetchall() if row[0]]
+    conn.close()
+
+    weeks = {}
+    for d in [None] + cal_dates + target_dates:
+        try:
+            ws, we = get_week_bounds(d)
+        except ValueError:
+            continue
+        weeks[ws] = {
+            "week_start": ws,
+            "week_end": we,
+            "week_label": f"{ws} – {we}",
+        }
+
+    return [weeks[ws] for ws in sorted(weeks.keys(), reverse=True)]
+
 def get_throwing_notes_dates():
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -211,30 +329,48 @@ THROWING_SESSION_TYPES = (
 )
 
 #ball weights the drill rows offer, shared by the throwing journal and the throwing day form
-THROWING_BALL_WEIGHTS = ("3", "3.5", "4", "5", "6", "7", "9", "11", "16", "21", "32", "48", "64",
-                         "jav", "football", "club", "volleyball", "tennis")
+THROWING_BALL_WEIGHTS = ("3", "3.5", "4", "5", "6", "7", "9", "11", "16", "21", "32", "48", "64")
 
-#throw types offered in the throwing journal's session breakdown rows; game throws are
+#implements offered in the throwing journal's session breakdown rows, in display order
+IMPLEMENT_TYPES = (
+    ("baseball", "Baseball"),
+    ("plyo", "Plyo"),
+    ("softball", "Softball"),
+    ("club", "Club"),
+    ("football", "Football"),
+    ("javelin", "Javelin"),
+)
+
+IMPLEMENT_MULTIPLIERS = {
+    "baseball": 1.00,
+    "plyo": 1.00,
+    "softball": 0.85,
+    "club": 0.75,
+    "football": 0.50,
+    "javelin": 0.75,
+}
+
+NON_BASEBALL_IMPLEMENTS = ("softball", "club", "football", "javelin")
+
+#intensity brackets offered in the throwing journal's session breakdown rows; game throws are
 #logged through the game journal rather than picked here
 THROW_TYPES = (
-    ("implement", "Implement"),
-    ("plyo", "Plyo"),
+    ("warmup", "Warmup"),
     ("regular", "Regular"),
     ("working_set", "Working Set"),
-    ("bullpen_high_intent", "Bullpen / High Intent"),
+    ("high_intensity", "High Intensity"),
 )
 
 THROW_TYPE_MULTIPLIERS = {
-    "implement": 0.75,
-    "plyo": 1.00,
+    "warmup": 0.75,
     "regular": 1.00,
-    "working_set": 1.15,
-    "bullpen_high_intent": 1.30,
+    "working_set": 1.20,
+    "high_intensity": 1.40,
+    "bullpen_high_intent": 1.40,
     "game": 1.50,
 }
 
-#relative to a 5 oz baseball (1.00). non-baseball implements sit at 1.00 here because the
-#implement throw type already applies a flat 0.75 multiplier
+#relative to a 5 oz baseball (1.00)
 BALL_WEIGHT_MULTIPLIERS = {
     "3": 1.10,
     "3.5": 1.08,
@@ -249,11 +385,6 @@ BALL_WEIGHT_MULTIPLIERS = {
     "32": 0.70,
     "48": 0.60,
     "64": 0.50,
-    "jav": 1.00,
-    "football": 1.00,
-    "club": 1.00,
-    "volleyball": 1.00,
-    "tennis": 1.00,
 }
 
 def normalize_ball_weight(ball_weight):
@@ -270,21 +401,20 @@ def normalize_ball_weight(ball_weight):
 def get_ball_weight_multiplier(ball_weight):
     return BALL_WEIGHT_MULTIPLIERS.get(normalize_ball_weight(ball_weight), 1.00)
 
-def calc_row_workload(throw_type, ball_weight, throw_count):
+def calc_row_workload(implement_type, throw_type, ball_weight, throw_count):
     count = int(throw_count or 0)
     if count <= 0:
         return 0.0
+    imp = (implement_type or "baseball").strip()
     ttype = (throw_type or "regular").strip()
-    #implement throws are always low intent and take a flat 0.75 regardless of implement weight
-    if ttype == "implement":
-        return count * THROW_TYPE_MULTIPLIERS["implement"]
+    imp_mult = IMPLEMENT_MULTIPLIERS.get(imp, 1.00)
     type_mult = THROW_TYPE_MULTIPLIERS.get(ttype, 1.00)
     weight_mult = get_ball_weight_multiplier(ball_weight)
-    return count * type_mult * weight_mult
+    return count * imp_mult * type_mult * weight_mult
 
 def calc_session_workload(total_throws, breakdown_rows):
     #rolls up per-type throw counts and weighted workload from the session breakdown rows.
-    #any throws in total_throws not accounted for by breakdown rows default to regular 5 oz (1.0)
+    #any throws in total_throws not accounted for by breakdown rows default to regular 5 oz baseball (1.0)
     non_baseball_throws = 0
     plyo_throws = 0
     working_set_throws = 0
@@ -296,18 +426,20 @@ def calc_session_workload(total_throws, breakdown_rows):
         count = int(row.get("throw_count") or 0)
         if count <= 0:
             continue
+        imp = (row.get("implement_type") or "baseball").strip()
         ttype = (row.get("throw_type") or "regular").strip()
         bweight = row.get("ball_weight")
         breakdown_sum += count
-        breakdown_workload += calc_row_workload(ttype, bweight, count)
+        breakdown_workload += calc_row_workload(imp, ttype, bweight, count)
 
-        if ttype == "implement":
+        if imp in NON_BASEBALL_IMPLEMENTS:
             non_baseball_throws += count
-        elif ttype == "plyo":
+        elif imp == "plyo":
             plyo_throws += count
-        elif ttype == "working_set":
+
+        if ttype == "working_set":
             working_set_throws += count
-        elif ttype == "bullpen_high_intent":
+        elif ttype in ("high_intensity", "bullpen_high_intent"):
             high_intent_throws += count
 
     total = int(total_throws or 0)

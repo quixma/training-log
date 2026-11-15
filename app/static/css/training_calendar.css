@@ -371,8 +371,9 @@ header h1 span { color: var(--accent); }
   text-decoration: line-through;
 }
 
-/* the delete checkbox stages a removal rather than firing one, so it reads as a
-   destructive twin of .reminder-check: same box, accent border, bin glyph when ticked */
+/* the move and delete checkboxes stage an action rather than firing one immediately,
+   so they read as siblings of .reminder-check: same 17px box, accent border, icon glyph */
+.reminder-move,
 .reminder-delete {
   appearance: none;
   position: relative;
@@ -386,8 +387,8 @@ header h1 span { color: var(--accent); }
   cursor: pointer;
   transition: background var(--transition), border-color var(--transition);
 }
+.reminder-move::after,
 .reminder-delete::after {
-  content: '\2715';
   position: absolute;
   inset: 0;
   display: grid;
@@ -397,13 +398,35 @@ header h1 span { color: var(--accent); }
   color: var(--text-secondary);
   transition: color var(--transition);
 }
+.reminder-move::after { content: '\2192'; }
+.reminder-delete::after { content: '\2715'; }
+.reminder-move:hover,
 .reminder-delete:hover { border-color: var(--accent); }
+.reminder-move:hover::after,
 .reminder-delete:hover::after { color: var(--accent); }
+.reminder-list .reminder-move:checked,
 .reminder-list .reminder-delete:checked {
   background: var(--accent);
   border-color: var(--accent);
 }
+.reminder-move:checked::after,
 .reminder-delete:checked::after { color: var(--bg-card); }
+
+/* a row waiting to be moved on the next save */
+.reminder-list li.is-staged-move .reminder-title,
+.reminder-list li.is-staged-move .reminder-sub {
+  color: var(--accent);
+}
+
+.move-target-group {
+  margin-top: 12px;
+  margin-bottom: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.move-target-group[hidden] {
+  display: none;
+}
 
 /* a row waiting to be deleted on the next save */
 .reminder-list li.is-staged-delete .reminder-title,

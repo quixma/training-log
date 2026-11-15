@@ -180,6 +180,26 @@ header h1 span { color: var(--accent); }
   color: var(--text-secondary);
 }
 
+.subsection-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10, 10, 10, 0.02);
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.subsection-header h4 {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
 /* ── Workout Notes ──────────────────────────── */
 .workout-notes {
   padding: 14px 20px;
@@ -225,6 +245,7 @@ tbody td:first-child { color: var(--text-secondary); font-size: 0.8rem; white-sp
 
 /* ── Selects ─────────────────────────────────── */
 .section-card-header select,
+.subsection-header select,
 .filter-row select {
   background: var(--bg-input);
   border: 1px solid var(--border);
@@ -241,14 +262,16 @@ tbody td:first-child { color: var(--text-secondary); font-size: 0.8rem; white-sp
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%230a0a0a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
-  max-width: 220px;
+  max-width: 240px;
 }
 .section-card-header select:focus,
+.subsection-header select:focus,
 .filter-row select:focus {
   border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--accent-dim);
 }
 .section-card-header select option,
+.subsection-header select option,
 .filter-row select option { background: var(--bg-card); color: var(--text-primary); }
 
 .filter-row { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -443,11 +466,13 @@ tbody td:first-child { color: var(--text-secondary); font-size: 0.8rem; white-sp
   /* every table on this page is labelled, so the header row is redundant once rows stack.
      scoped by tab, not by .section-card: the warmup and workout tables sit outside their card
      div in the markup, and a visible thead keeps the table's columns and squeezes the cells. */
+  #PlayerGoals thead,
   #workout_survey thead,
   #warmup_workouts thead,
   #workouts thead { display: none; }
 
   #player_goals_body tr,
+  #weekly_targets_body tr,
   #workout_notes_body tr,
   #workoutlognotes_body tr,
   #bodynotes_body tr,
@@ -463,6 +488,7 @@ tbody td:first-child { color: var(--text-secondary); font-size: 0.8rem; white-sp
 
   /* the zebra striping reads as broken cards once the rows are blocks */
   #player_goals_body tr:nth-child(even),
+  #weekly_targets_body tr:nth-child(even),
   #workout_notes_body tr:nth-child(even),
   #workoutlognotes_body tr:nth-child(even),
   #bodynotes_body tr:nth-child(even),
@@ -470,6 +496,7 @@ tbody td:first-child { color: var(--text-secondary); font-size: 0.8rem; white-sp
   #workout_body tr:nth-child(even) { background: var(--bg-card); }
 
   #player_goals_body td,
+  #weekly_targets_body td,
   #workout_notes_body td,
   #workoutlognotes_body td,
   #bodynotes_body td,
@@ -488,6 +515,7 @@ tbody td:first-child { color: var(--text-secondary); font-size: 0.8rem; white-sp
   }
 
   #player_goals_body td:last-child,
+  #weekly_targets_body td:last-child,
   #workout_notes_body td:last-child,
   #workoutlognotes_body td:last-child,
   #bodynotes_body td:last-child,
@@ -496,6 +524,7 @@ tbody td:first-child { color: var(--text-secondary); font-size: 0.8rem; white-sp
 
   /* rich note bodies ({{ ... | safe }}) can carry markup that blows out the width */
   #player_goals_body td *,
+  #weekly_targets_body td *,
   #workout_notes_body td *,
   #workoutlognotes_body td *,
   #bodynotes_body td *,
@@ -516,8 +545,10 @@ tbody td:first-child { color: var(--text-secondary); font-size: 0.8rem; white-sp
   }
 
   /* card controls stack instead of squeezing next to the heading */
-  .section-card-header { padding: 14px 16px; }
+  .section-card-header,
+  .subsection-header { padding: 14px 16px; }
   .section-card-header select,
+  .subsection-header select,
   .filter-row select { max-width: 100%; width: 100%; }
   .filter-row { flex: 1 1 100%; min-width: 0; }
 }
@@ -629,6 +660,7 @@ header h1 span { color: var(--accent); }
 .btn-action,
 .modal-btn-group button,
 #editGoals,
+#editWeeklyTargets,
 #editWorkoutNotes {
   font-family: var(--mono);
   border-radius: 0;
@@ -640,6 +672,7 @@ header h1 span { color: var(--accent); }
 .btn-action:active,
 .modal-btn-group button:active,
 #editGoals:active,
+#editWeeklyTargets:active,
 #editWorkoutNotes:active {
   transform: translate(2px, 2px);
   box-shadow: none;
@@ -666,6 +699,7 @@ header h1 span { color: var(--accent); }
 /* modal save buttons follow the same press as every other submit:
    black by default, accent on hover, shadow collapses on click */
 .modal-content button#saveGoals,
+.modal-content button#saveWeeklyTargets,
 .modal-content button#saveWorkoutNotes,
 .modal-content button#saveTP,
 .modal-content button#saveThrowingDay,
@@ -678,6 +712,7 @@ header h1 span { color: var(--accent); }
 }
 
 .modal-content button#saveGoals:hover,
+.modal-content button#saveWeeklyTargets:hover,
 .modal-content button#saveWorkoutNotes:hover,
 .modal-content button#saveTP:hover,
 .modal-content button#saveThrowingDay:hover,
@@ -687,6 +722,7 @@ header h1 span { color: var(--accent); }
 }
 
 .modal-content button#saveGoals:active,
+.modal-content button#saveWeeklyTargets:active,
 .modal-content button#saveWorkoutNotes:active,
 .modal-content button#saveTP:active,
 .modal-content button#saveThrowingDay:active,

@@ -31,13 +31,21 @@ function addDrillRow() {
     const newRow = document.createElement('div');
     newRow.classList.add('drill-row');
     newRow.innerHTML = `
-      <select autocomplete="off" name="throw_type[]">
-        <option value="">Throw Type</option>
-        <option value="implement">Implement</option>
+      <select autocomplete="off" name="implement_type[]">
+        <option value="">Implement</option>
+        <option value="baseball">Baseball</option>
         <option value="plyo">Plyo</option>
+        <option value="softball">Softball</option>
+        <option value="club">Club</option>
+        <option value="football">Football</option>
+        <option value="javelin">Javelin</option>
+      </select>
+      <select autocomplete="off" name="throw_type[]">
+        <option value="">Intensity</option>
+        <option value="warmup">Warmup</option>
         <option value="regular">Regular</option>
         <option value="working_set">Working Set</option>
-        <option value="bullpen_high_intent">Bullpen / High Intent</option>
+        <option value="high_intensity">High Intensity</option>
       </select>
       <select autocomplete="off" name="drill_ball_weight[]">
         <option value="">Ball Weight</option>
@@ -54,11 +62,6 @@ function addDrillRow() {
         <option value="32">32</option>
         <option value="48">48</option>
         <option value="64">64</option>
-        <option value="jav">jav</option>
-        <option value="football">football</option>
-        <option value="club">club</option>
-        <option value="volleyball">volleyball</option>
-        <option value="tennis">tennis</option>
       </select>
       <input type="number" name="throw_count[]" placeholder="Throw Count" min="1">
     `;
