@@ -236,7 +236,10 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-.drill-row input {
+.drill-row input,
+.drill-row select {
+  width: 100%;
+  min-width: 0;
   margin-bottom: 0 !important;
 }
 
@@ -326,6 +329,10 @@
   .row-3col,
   .metrics-row {
     grid-template-columns: 1fr;
+  }
+
+  .drill-row {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
