@@ -9,7 +9,7 @@ from app.models import update_workout, update_warmup, update_throwing_day, save_
 from app.models import delete_workout, delete_warmup, delete_throwing_day, blank_to_none
 from app.models import OUTING_REPORT_FOLDER, OUTING_SPLIT_COLUMNS, OUTING_MVMT_COLUMNS, OUTING_STRIKES_COLUMNS
 from app.models import OUTING_MISS_COLUMNS, OUTING_DAMAGE_COLUMNS, OUTING_SUMMARY_COLUMNS
-from app.models import read_outing_postgame_report, outing_table, outing_grouped_table, read_outing_pbp
+from app.models import read_outing_postgame_report, outing_table, outing_grouped_table, read_outing_pbp, round_throws
 from pydantic import ValidationError
 from flask import jsonify, request, url_for, redirect, render_template
 import os
@@ -193,7 +193,13 @@ def inszn_chart_data():
     if weekly_column is not None:
         weeks = int(days / 7)
         #groups dates as a whole week, listing in dict as the week starting on monday date, calc sum of the column for that week
-        total_throws = cursor.execute(f"select DATE(date, 'weekday 0', '-7 days') AS week_start, sum(\"{weekly_column}\") from throwing_sessions GROUP By week_start ORDER By week_start DESC LIMIT ?",(weeks,)).fetchall()
+        #adjusted workload displays as whole throws, so round the weekly sum to the nearest throw
+        weekly_sum = (
+            f'CAST(round(sum("{weekly_column}")) AS INTEGER)'
+            if weekly_column == "adjusted_throws"
+            else f'sum("{weekly_column}")'
+        )
+        total_throws = cursor.execute(f"select DATE(date, 'weekday 0', '-7 days') AS week_start, {weekly_sum} from throwing_sessions GROUP By week_start ORDER By week_start DESC LIMIT ?",(weeks,)).fetchall()
         conn.close()
         throws_dict = {
             metric: [],
@@ -238,7 +244,14 @@ def inszn_chart_data():
     f'ORDER BY date DESC',
     (date[0], f"-{days} days"),).fetchall()
     conn.close()
-    return jsonify([dict(row) for row in results])
+
+    rows = [dict(row) for row in results]
+    #adjusted workload displays as whole throws, so round old decimal values to the nearest throw
+    if metric == "adjusted_throws":
+        for row in rows:
+            row["adjusted_throws"] = round_throws(row["adjusted_throws"] or 0)
+
+    return jsonify(rows)
 
 @app.route('/api/updateThrowingPlan', methods = ["POST"])
 def updateThrowingPlan():

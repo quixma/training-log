@@ -2,6 +2,7 @@ import sqlite3
 import os
 import io
 import re
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import date as dt_date, datetime, timedelta
 import pandas as pd
 from config import Config
@@ -10,6 +11,10 @@ def get_db_connection():
     conn = sqlite3.connect(Config.DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
+
+def round_throws(value):
+    #workload is stored and shown as whole throws; round half up to match SQLite round() and JS Math.round()
+    return int(Decimal(str(value)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 def get_throwing_notes():
     conn = get_db_connection()
@@ -444,7 +449,8 @@ def calc_session_workload(total_throws, breakdown_rows):
 
     total = int(total_throws or 0)
     unaccounted_regular = max(total - breakdown_sum, 0)
-    adjusted_throws = round(breakdown_workload + (unaccounted_regular * 1.00), 2)
+    #workload is tracked as whole throws: round to the nearest throw, no decimals
+    adjusted_throws = round_throws(breakdown_workload + (unaccounted_regular * 1.00))
 
     return {
         "total_throws": total,
@@ -554,7 +560,7 @@ def inszn_dash_data():
     peak_velos = cursor.execute("SELECT max(CASE WHEN date >= date(?, '-6 days') THEN max_velo ELSE 0 END) AS pv_last_7_days, max(CASE WHEN date >= date(?, '-29 days') THEN max_velo ELSE 0 END) AS pv_last_30_days, max(max_velo) as pv_all_time FROM game_journal", (date[0],date[0])).fetchall()
     avg_readiness = cursor.execute("SELECT round(avg(CASE WHEN date >= date(?, '-2 days') THEN arm_readiness END),1) AS ar_last_3_days, round(avg(CASE WHEN date >= date(?, '-6 days') THEN arm_readiness END),1) AS ar_last_7_days FROM throwing_sessions", (date[0],date[0])).fetchall()
     acr = cursor.execute("select acr from throwing_sessions order by date desc limit 1").fetchone()
-    prev_throw_day = cursor.execute("select date, session_type, total_throws, working_set_throws, max_velo, adjusted_throws, high_intent_throws from throwing_sessions order by date desc LIMIT 1").fetchall()
+    prev_throw_day = cursor.execute("select date, session_type, total_throws, working_set_throws, max_velo, CAST(round(adjusted_throws) AS INTEGER), high_intent_throws from throwing_sessions order by date desc LIMIT 1").fetchall()
     days_last_game = cursor.execute("select CAST(julianday('now') - julianday(max(date)) AS INTEGER) as days_since_last_game from game_journal").fetchone()
     avg_velos = cursor.execute("SELECT round(avg(CASE WHEN date >= date(?, '-6 days') THEN avg_velo END),1) AS avg_last_7_days, round(avg(CASE WHEN date >= date(?, '-29 days') THEN avg_velo END),1) AS avg_last_30_days, round(avg(avg_velo),1) as pv_all_time FROM game_journal", (date[0],date[0])).fetchall()
 
@@ -591,7 +597,7 @@ def get_last7d_throw_breakdown():
     breakdown = []
     for row in rows:
         total_throws = row["total_throws"] or 0
-        adjusted_throws = round(float(row["adjusted_throws"] or 0), 2)
+        adjusted_throws = round_throws(row["adjusted_throws"] or 0)
         high_intent_throws = row["high_intent_throws"] or 0
         working_set_throws = row["working_set_throws"] or 0
         game_throws = row["game_throws"] or 0
@@ -633,11 +639,10 @@ def updateThrowCount(session_id): #updating daily throw count in db after a game
 
     total_throws = base_total + bullpen + game
     high_intent_throws = base_high_intent + bullpen
-    adjusted_throws = round(
+    adjusted_throws = round_throws(
         float(base_adjusted)
         + (bullpen * THROW_TYPE_MULTIPLIERS["bullpen_high_intent"])
-        + (game * THROW_TYPE_MULTIPLIERS["game"]),
-        2,
+        + (game * THROW_TYPE_MULTIPLIERS["game"])
     )
     cursor.execute(
         "Update throwing_sessions SET total_throws = ?, session_type = session_type || ' + game', high_intent_throws = ?, adjusted_throws = ? Where id = ?",
@@ -663,7 +668,7 @@ def get_adjustedthrows4wk():
     conn= get_db_connection()
     cursor = conn.cursor()
     #groups dates as a whole week, listing in dict as the week starting on monday date, calc sum of adjusted throws for that week
-    adjusted_throws = cursor.execute("select DATE(date, 'weekday 0', '-7 days') AS week_start, round(sum(COALESCE(adjusted_throws, total_throws)), 2) from throwing_sessions GROUP By week_start ORDER By week_start DESC LIMIT ?",(weeks,)).fetchall()
+    adjusted_throws = cursor.execute("select DATE(date, 'weekday 0', '-7 days') AS week_start, CAST(round(sum(COALESCE(adjusted_throws, total_throws))) AS INTEGER) from throwing_sessions GROUP By week_start ORDER By week_start DESC LIMIT ?",(weeks,)).fetchall()
     conn.close()
      
     return adjusted_throws 

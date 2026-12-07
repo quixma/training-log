@@ -631,10 +631,10 @@ function throwsBreakdownOptions(isNarrow, breakdown) {
                     callback: function (value, index) {
                         const d = breakdown[index];
                         const day = PitchCharts.shortDate(d.date);
-                        const adj = Math.round((d.adjusted_throws || 0) * 10) / 10;
+                        const adj = Math.round(d.adjusted_throws || 0);
                         return isNarrow
                             ? [day, String(d.total_throws), adj + ' adj']
-                            : [day, '(' + d.total_throws + ' | ' + d.adjusted_throws + ' adj)'];
+                            : [day, '(' + d.total_throws + ' | ' + adj + ' adj)'];
                     }
                 }
             },
@@ -719,7 +719,7 @@ function UpdateThrowsBreakdownStats(breakdown) {
     const nonBaseballThrows7d = breakdown.reduce((sum, d) => sum + d.non_baseball_throws, 0);
     //every segment of the bar is a subset of the day's total throws
     const totalThrows7d = breakdown.reduce((sum, d) => sum + d.total_throws, 0);
-    const adjustedThrows7d = Math.round(breakdown.reduce((sum, d) => sum + (d.adjusted_throws || 0), 0) * 100) / 100;
+    const adjustedThrows7d = Math.round(breakdown.reduce((sum, d) => sum + (d.adjusted_throws || 0), 0));
 
     const statsEl = document.getElementById('throwsBreakdownStats');
     statsEl.innerHTML = `
