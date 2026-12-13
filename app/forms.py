@@ -236,33 +236,50 @@ def submit_inszn_throwing_plan():
                 prethrow_drill_list.append(prethrow_drill_entry) #list of each drill as a name and type pair as one entry
         
         plyo_names = request.form.getlist("plyo_drill_name[]")
-        plyo_types = request.form.getlist("plyo_drill_type[]")
+        plyo_weights = request.form.getlist("plyo_ball_weight[]")
+        plyo_velos = request.form.getlist("plyo_target_velo[]")
         plyo_throw_counts = request.form.getlist("plyo_throw_count[]")
+        plyo_notes = request.form.getlist("plyo_drill_notes[]")
         plyo_drill_list = []
         drill_list = []
         
-        if(len(plyo_names) == len(plyo_types) == len(plyo_throw_counts)):
+        if(len(plyo_names) == len(plyo_weights) == len(plyo_velos) == len(plyo_throw_counts) == len(plyo_notes)):
             for x in range(len(plyo_names)):
                 plyo_entry = {
                     "drill_name": plyo_names[x],
-                    "drill_type": plyo_types[x],
-                    "throw_count": plyo_throw_counts[x]
+                    "ball_weight": plyo_weights[x],
+                    "target_velo": plyo_velos[x],
+                    "throw_count": plyo_throw_counts[x],
+                    "drill_notes": plyo_notes[x]
                     }
                 plyo_entry = {key: None if value == "" else value for key, value in plyo_entry.items()} # if empty value replace with null
                 if not any(plyo_entry.values()):
                     continue
                 plyo_drill_list.append(plyo_entry)
-                drill_list.append(plyo_entry)
+                drill_list.append({
+                    "drill_name": plyo_entry["drill_name"],
+                    "drill_type": "Plyo",
+                    "ball_weight": plyo_entry["ball_weight"],
+                    "target_velo": plyo_entry["target_velo"],
+                    "throw_count": plyo_entry["throw_count"],
+                    "drill_notes": plyo_entry["drill_notes"]
+                    })
 
         catch_names = request.form.getlist("catch_drill_name[]")
+        catch_weights = request.form.getlist("catch_ball_weight[]")
+        catch_velos = request.form.getlist("catch_target_velo[]")
         catch_throw_counts = request.form.getlist("catch_throw_count[]")
+        catch_notes = request.form.getlist("catch_drill_notes[]")
         catch_drill_list = []
 
-        if(len(catch_names) == len(catch_throw_counts)):
+        if(len(catch_names) == len(catch_weights) == len(catch_velos) == len(catch_throw_counts) == len(catch_notes)):
             for x in range(len(catch_names)):
                 catch_entry = {
                     "drill_name": catch_names[x],
-                    "throw_count": catch_throw_counts[x]
+                    "ball_weight": catch_weights[x],
+                    "target_velo": catch_velos[x],
+                    "throw_count": catch_throw_counts[x],
+                    "drill_notes": catch_notes[x]
                     }
                 catch_entry = {key: None if value == "" else value for key, value in catch_entry.items()}
                 if not any(catch_entry.values()):
@@ -271,7 +288,10 @@ def submit_inszn_throwing_plan():
                 drill_list.append({
                     "drill_name": catch_entry["drill_name"],
                     "drill_type": "Throwing",
-                    "throw_count": catch_entry["throw_count"]
+                    "ball_weight": catch_entry["ball_weight"],
+                    "target_velo": catch_entry["target_velo"],
+                    "throw_count": catch_entry["throw_count"],
+                    "drill_notes": catch_entry["drill_notes"]
                     })
                 
         tp_data = {
@@ -302,8 +322,8 @@ def submit_inszn_throwing_plan():
         
         session_id = cursor.lastrowid
         for entry in drill_list:
-            cursor.execute("INSERT INTO throwing_plan_drills (sessionId, drill_name, drill_type, throw_count) VALUES (?,?,?,?)",
-                           (session_id, entry['drill_name'], entry['drill_type'], entry['throw_count']))
+            cursor.execute("INSERT INTO throwing_plan_drills (sessionId, drill_name, drill_type, ball_weight, target_velo, throw_count, drill_notes) VALUES (?,?,?,?,?,?,?)",
+                           (session_id, entry['drill_name'], entry['drill_type'], entry['ball_weight'], entry['target_velo'], entry['throw_count'], entry['drill_notes']))
         
         for entry in prethrow_drill_list:
             cursor.execute("INSERT INTO throwing_plan_prethrow (sessionID, drill_name, drill_type) VALUES (?,?,?)",

@@ -31,18 +31,26 @@ class ThrowingPlanPrethrowDrillEntry(BaseModel):
     drill_type: Optional[Literal['Medball', 'CVB', 'AB', 'Club', 'Plyo']]
 
 class ThrowingPlanPlyoDrillEntry(BaseModel):
-    drill_name: Optional[str]
-    drill_type: Optional[Literal['Plyo', 'Mound_Plyo', 'Implement']]
-    throw_count: Optional[str]
+    drill_name: Optional[str] = None
+    ball_weight: Optional[str] = None
+    target_velo: Optional[str] = None
+    throw_count: Optional[str] = None
+    drill_notes: Optional[str] = None
 
 class ThrowingPlanCatchDrillEntry(BaseModel):
-    drill_name: Optional[str]
-    throw_count: Optional[str]
+    drill_name: Optional[str] = None
+    ball_weight: Optional[str] = None
+    target_velo: Optional[str] = None
+    throw_count: Optional[str] = None
+    drill_notes: Optional[str] = None
 
 class ThrowingPlanDrillEntry(BaseModel):
-    drill_name: Optional[str]
-    drill_type: Optional[Literal['Plyo', 'Mound_Plyo', 'Implement', 'Throwing']]
-    throw_count: Optional[str]
+    drill_name: Optional[str] = None
+    drill_type: Optional[Literal['Plyo', 'Mound_Plyo', 'Implement', 'Throwing']] = None
+    ball_weight: Optional[str] = None
+    target_velo: Optional[str] = None
+    throw_count: Optional[str] = None
+    drill_notes: Optional[str] = None
 
 class ThrowingPlanModel(BaseModel):
     date: date
@@ -59,11 +67,13 @@ class ThrowingPlanModel(BaseModel):
     drills: list[ThrowingPlanDrillEntry] = []
 
 class UpdateThrowingPlanModel(BaseModel):
-    throwing_sessions: Optional[str]
-    throwing_notes: Optional[str]
-    pitching_notes: Optional[str]
-    mental_notes: Optional[str]
-    drill_notes: Optional[str]
+    throwing_sessions: Optional[str] = None
+    throwing_notes: Optional[str] = None
+    pitching_notes: Optional[str] = None
+    mental_notes: Optional[str] = None
+    drill_notes: Optional[str] = None
+    plyo_drills: list[ThrowingPlanPlyoDrillEntry] = []
+    catch_drills: list[ThrowingPlanCatchDrillEntry] = []
 
 class PlayerGoalsModel(BaseModel):
     date: date

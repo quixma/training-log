@@ -139,6 +139,7 @@
   </div>
 
   <!-- Pre Throw Drills + Notes -->
+  <!--
   <div class="table-container">
     <div class="section-card">
       <div class="section-card-header">
@@ -183,6 +184,7 @@
       </div>
     </div>
   </div>
+  -->
 
   <!-- Plyo Work + Catch Play Work -->
   <div class="table-container drills-pair">
@@ -195,16 +197,20 @@
           <thead>
             <tr>
               <th>Drill Name</th>
-              <th>Drill Type</th>
+              <th>Ball Weights</th>
+              <th>Target Velo</th>
               <th>Throw Count</th>
+              <th>Notes</th>
             </tr>
           </thead>
           <tbody id="plyo_drills_body">
             {% for data in plyo_drills %}
-            <tr>
+            <tr data-notes="{{ data['drill_notes'] }}">
               <td data-label="Drill Name">{{ data["drill_name"] }}</td>
-              <td data-label="Drill Type">{{ data["drill_type"] }}</td>
+              <td data-label="Ball Weights">{{ data["ball_weight"] }}</td>
+              <td data-label="Target Velo">{{ data["target_velo"] }}</td>
               <td data-label="Throw Count">{{ data["throw_count"] }}</td>
+              <td data-label="Notes">{{ data["drill_notes_html"] | safe }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -220,14 +226,20 @@
           <thead>
             <tr>
               <th>Drill Name</th>
+              <th>Ball Weights</th>
+              <th>Target Velo</th>
               <th>Throw Count</th>
+              <th>Notes</th>
             </tr>
           </thead>
           <tbody id="catch_drills_body">
             {% for data in catch_drills %}
-            <tr>
+            <tr data-notes="{{ data['drill_notes'] }}">
               <td data-label="Drill Name">{{ data["drill_name"] }}</td>
+              <td data-label="Ball Weights">{{ data["ball_weight"] }}</td>
+              <td data-label="Target Velo">{{ data["target_velo"] }}</td>
               <td data-label="Throw Count">{{ data["throw_count"] }}</td>
+              <td data-label="Notes">{{ data["drill_notes_html"] | safe }}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -237,6 +249,7 @@
   </div>
 
   <!-- Catch Play/Drill Notes -->
+  <!--
   <div class="section-card">
     <div class="section-card-header">
       <h3>Catch Play/Drill Notes</h3>
@@ -256,6 +269,7 @@
       </table>
     </div>
   </div>
+  -->
 
 </div><!-- end #Plan -->
 
@@ -569,14 +583,43 @@
         <label for="mental-notes">Mental Notes</label>
         <textarea id="mental-notes" name="mental_notes" rows="4"></textarea>
       </div>
+      <!--
       <div class="field-group">
         <label for="drill-notes">Drill Notes</label>
         <textarea id="drill-notes" name="drill_notes" rows="4"></textarea>
+      </div>
+      -->
+      <div class="field-group">
+        <label>Plyo Work</label>
+        <div id="edit-tp-plyo-rows" class="modal-rows"></div>
+      </div>
+      <div class="modal-btn-group">
+        <button type="button" id="addTpPlyoRow">+ Add Drill</button>
+        <button type="button" class="btn-remove-row" id="removeTpPlyoRow">Remove Drill</button>
+      </div>
+      <div class="field-group">
+        <label>Catch Play Work</label>
+        <div id="edit-tp-catch-rows" class="modal-rows"></div>
+      </div>
+      <div class="modal-btn-group">
+        <button type="button" id="addTpCatchRow">+ Add Drill</button>
+        <button type="button" class="btn-remove-row" id="removeTpCatchRow">Remove Drill</button>
       </div>
       <button id="saveTP">Save Changes</button>
     </div>
   </div>
 </div>
+
+<!-- one drill row for the throwing plan modal, cloned per drill into either block -->
+<template id="tp-drill-row-template">
+  <div class="modal-row tp-drill-row">
+    <input type="text" class="row-drill-name" placeholder="Drill Name">
+    <input type="text" class="row-ball-weight" placeholder="Ball Weights">
+    <input type="text" class="row-target-velo" placeholder="Target Velo (e.g. 65-71)">
+    <input type="text" class="row-throw-count" placeholder="Throws">
+    <input type="text" class="row-drill-notes row-notes" placeholder="Notes">
+  </div>
+</template>
 
 <!-- ── Update Player Goals Modal ─────────────── -->
 <div id="editGoals-modal" class="modal">
@@ -632,6 +675,7 @@
   </div>
 </div>
 
+<script src="{{ url_for('static', filename='js/record_edit.js') }}"></script>
 <script src="{{ url_for('static', filename='js/inszn_home.js') }}"></script>
 
 {% endblock %}

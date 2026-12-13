@@ -61,17 +61,25 @@ def split_throwing_plan_drills(drills):
     plyo_drills = []
     catch_drills = []
     for row in (drills or []):
+        keys = row.keys()
         name = row["drill_name"] or ""
         dtype = row["drill_type"] or ""
+        weight = (row["ball_weight"] if "ball_weight" in keys else None) or ""
+        velo = (row["target_velo"] if "target_velo" in keys else None) or ""
         count = row["throw_count"] or ""
-        if not name and not dtype and not count:
+        notes = (row["drill_notes"] if "drill_notes" in keys else None) or ""
+        if not name and not dtype and not weight and not velo and not count and not notes:
             continue
         entry = {
             "id": row["id"],
             "sessionId": row["sessionId"],
             "drill_name": name,
             "drill_type": dtype,
+            "ball_weight": weight,
+            "target_velo": velo,
             "throw_count": count,
+            "drill_notes": notes,
+            "drill_notes_html": notes.replace(".", ".<br>"),
         }
         if dtype in CATCH_PLAY_DRILL_TYPES:
             catch_drills.append(entry)

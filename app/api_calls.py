@@ -255,7 +255,6 @@ def inszn_chart_data():
 
 @app.route('/api/updateThrowingPlan', methods = ["POST"])
 def updateThrowingPlan():
-    #have to get drills and upadte that as well
     data = request.get_json()
     throwing_planID = data.get('throwing_planID')
     
@@ -264,24 +263,40 @@ def updateThrowingPlan():
         "throwing_notes": data.get('throwing_notes'),
         "pitching_notes": data.get('pitching_notes'),
         "mental_notes": data.get('mental_notes'),
-        "drill_notes": data.get('drill_notes')
+        "drill_notes": data.get('drill_notes'),
+        "plyo_drills": data.get('plyo_drills') or [],
+        "catch_drills": data.get('catch_drills') or [],
         }
     try:
         UpdateThrowingPlanModel(**throwing_plan)
         #proceed to insertion
     except ValidationError as e:
-        return jsonify(e)
+        return jsonify(e.errors()), 400
     
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("UPDATE throwing_plan SET throwing_sessions = ?, throwing_notes = ?, pitching_notes = ?, mental_notes = ?, drill_notes = ? WHERE id = ?",
-                   ( throwing_plan['throwing_sessions'], throwing_plan['throwing_notes'], throwing_plan['pitching_notes'], throwing_plan['mental_notes'], throwing_plan['drill_notes'], throwing_planID))
-    conn.commit()
-    
+    cursor.execute("UPDATE throwing_plan SET throwing_sessions = ?, throwing_notes = ?, pitching_notes = ?, mental_notes = ? WHERE id = ?",
+                   ( throwing_plan['throwing_sessions'], throwing_plan['throwing_notes'], throwing_plan['pitching_notes'], throwing_plan['mental_notes'], throwing_planID))
+    # cursor.execute("UPDATE throwing_plan SET throwing_sessions = ?, throwing_notes = ?, pitching_notes = ?, mental_notes = ?, drill_notes = ? WHERE id = ?",
+    #                ( throwing_plan['throwing_sessions'], throwing_plan['throwing_notes'], throwing_plan['pitching_notes'], throwing_plan['mental_notes'], throwing_plan['drill_notes'], throwing_planID))
+
     if cursor.rowcount == 0:
         conn.close()
         return jsonify({"error": "No row updated"}), 404
 
+    if 'plyo_drills' in data or 'catch_drills' in data:
+        cursor.execute("DELETE FROM throwing_plan_drills WHERE sessionId = ?", (throwing_planID,))
+        for drill_type, rows in (('Plyo', throwing_plan['plyo_drills']), ('Throwing', throwing_plan['catch_drills'])):
+            for row in rows:
+                cleaned = {key: (None if val == "" else val) for key, val in row.items()}
+                if not any(cleaned.values()):
+                    continue
+                cursor.execute(
+                    "INSERT INTO throwing_plan_drills (sessionId, drill_name, drill_type, ball_weight, target_velo, throw_count, drill_notes) VALUES (?,?,?,?,?,?,?)",
+                    (throwing_planID, cleaned.get("drill_name"), drill_type, cleaned.get("ball_weight"), cleaned.get("target_velo"), cleaned.get("throw_count"), cleaned.get("drill_notes")),
+                )
+
+    conn.commit()
     conn.close()
     return jsonify({"status": "update complete"}), 200
 

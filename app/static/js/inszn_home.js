@@ -19,7 +19,7 @@ const metricSelect = document.getElementById('metric-select')
 const timeframeSelect = document.getElementById('time-select')
 
 //get drill row for drill notes
-const drill_row = document.getElementById("drill-row");
+// const drill_row = document.getElementById("drill-row");
 
 //finds table row of throwing plan, id set in html to throwing plan id from db
 var editTP_Btn = document.getElementById('editTP');
@@ -188,6 +188,33 @@ saveGoalsBtn.onclick = function () {
 }
 
 //-------------THROWING PLAN FUNCTIONS-------------
+const TP_DRILL_FIELDS = {
+    '.row-drill-name': 'drill_name',
+    '.row-ball-weight': 'ball_weight',
+    '.row-target-velo': 'target_velo',
+    '.row-throw-count': 'throw_count',
+    '.row-drill-notes': 'drill_notes',
+};
+
+function readTableDrillRows(tbodyId) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return [];
+    return Array.from(tbody.rows).map(row => ({
+        drill_name: (row.cells[0] && row.cells[0].innerText.trim()) || "",
+        ball_weight: (row.cells[1] && row.cells[1].innerText.trim()) || "",
+        target_velo: (row.cells[2] && row.cells[2].innerText.trim()) || "",
+        throw_count: (row.cells[3] && row.cells[3].innerText.trim()) || "",
+        drill_notes: row.dataset.notes !== undefined
+            ? row.dataset.notes
+            : ((row.cells[4] && row.cells[4].innerText.trim()) || ""),
+    })).filter(d => d.drill_name || d.ball_weight || d.target_velo || d.throw_count || d.drill_notes);
+}
+
+document.getElementById('addTpPlyoRow').onclick = () => addModalRow('edit-tp-plyo-rows', 'tp-drill-row-template');
+document.getElementById('removeTpPlyoRow').onclick = () => removeModalRow('edit-tp-plyo-rows');
+document.getElementById('addTpCatchRow').onclick = () => addModalRow('edit-tp-catch-rows', 'tp-drill-row-template');
+document.getElementById('removeTpCatchRow').onclick = () => removeModalRow('edit-tp-catch-rows');
+
 //updating and displaying throwing plan tab
 async function GetThrowingPlan() { //update for pre throw as well.
     date = throwingPlanSelect.value;
@@ -222,12 +249,12 @@ function UpdateThrowingPlanTable(tp, plyo, catchPlay, pre) {
     const table = document.getElementById('throwing_plan_body');
     const plyoTable = document.getElementById('plyo_drills_body');
     const catchTable = document.getElementById('catch_drills_body');
-    const drillNotesTable = document.getElementById('drill_notes_body');
-    const prethrowTable = document.getElementById('prethrowdrills_body');
-    const prethrowNotesTable = document.getElementById('prethrow_notes_body');
+    // const drillNotesTable = document.getElementById('drill_notes_body');
+    // const prethrowTable = document.getElementById('prethrowdrills_body');
+    // const prethrowNotesTable = document.getElementById('prethrow_notes_body');
 
-    const drillNotes_row = drillNotesTable.rows[0];
-    const prethrowNotes_row = prethrowNotesTable.rows[0];
+    // const drillNotes_row = drillNotesTable.rows[0];
+    // const prethrowNotes_row = prethrowNotesTable.rows[0];
     const row = table.rows[0];
 
     rowTP.setAttribute('id', tp.id); //updates id of throwing plan table row to the currently displayed throwing plan, so if you edit an old one, routes update to correct throwing plan
@@ -237,30 +264,37 @@ function UpdateThrowingPlanTable(tp, plyo, catchPlay, pre) {
     row.cells[2].innerText = tp['throwing_notes'];
     row.cells[3].innerText = tp['pitching_notes'];
     row.cells[4].innerText = tp['mental_notes'];
-    drillNotes_row.cells[0].innerText = tp['drill_notes'];
-    prethrowNotes_row.cells[0].innerText = tp['prethrow_notes'];
+    // drillNotes_row.cells[0].innerText = tp['drill_notes'];
+    // prethrowNotes_row.cells[0].innerText = tp['prethrow_notes'];
 
     plyoTable.innerHTML = "";
     plyo.forEach(dr => {
         const row = plyoTable.insertRow();
+        row.dataset.notes = dr.drill_notes || "";
         addCell(row, "Drill Name").innerText = dr.drill_name || "";
-        addCell(row, "Drill Type").innerText = dr.drill_type || "";
+        addCell(row, "Ball Weights").innerText = dr.ball_weight || "";
+        addCell(row, "Target Velo").innerText = dr.target_velo || "";
         addCell(row, "Throw Count").innerText = dr.throw_count || "";
+        addCell(row, "Notes").innerHTML = dr.drill_notes_html || dr.drill_notes || "";
     })
 
     catchTable.innerHTML = "";
     catchPlay.forEach(dr => {
         const row = catchTable.insertRow();
+        row.dataset.notes = dr.drill_notes || "";
         addCell(row, "Drill Name").innerText = dr.drill_name || "";
+        addCell(row, "Ball Weights").innerText = dr.ball_weight || "";
+        addCell(row, "Target Velo").innerText = dr.target_velo || "";
         addCell(row, "Throw Count").innerText = dr.throw_count || "";
+        addCell(row, "Notes").innerHTML = dr.drill_notes_html || dr.drill_notes || "";
     })
 
-    prethrowTable.innerHTML = "";
-    pre.forEach(pre => {
-        const row = prethrowTable.insertRow();
-        addCell(row, "Drill Name").innerText = pre.drill_name;
-        addCell(row, "Drill Type").innerText = pre.drill_type;
-    })
+    // prethrowTable.innerHTML = "";
+    // pre.forEach(pre => {
+    //     const row = prethrowTable.insertRow();
+    //     addCell(row, "Drill Name").innerText = pre.drill_name;
+    //     addCell(row, "Drill Type").innerText = pre.drill_type;
+    // })
 }
 editTP_Btn.onclick = function () { //edit throwing plan
     openModal('editTP-modal');
@@ -270,21 +304,24 @@ editTP_Btn.onclick = function () { //edit throwing plan
     const throwing_notes_modal = document.getElementById("throwing-notes");
     const pitching_notes_modal = document.getElementById("pitching-notes");
     const mental_notes_modal = document.getElementById("mental-notes");
-    const drill_notes_modal = document.getElementById("drill-notes");
+    // const drill_notes_modal = document.getElementById("drill-notes");
 
     //gets current table values displayed in html
     const throwing_sessions = rowTP.children[1].innerText;
     const throwing_notes = rowTP.children[2].innerText;
     const pitching_notes = rowTP.children[3].innerText;
     const mental_notes = rowTP.children[4].innerText;
-    const drill_notes = drill_row.children[0].innerText;
+    // const drill_notes = drill_row.children[0].innerText;
 
     //populates modal fields for editing
     throwing_sessions_modal.value = throwing_sessions;
     throwing_notes_modal.value = throwing_notes;
     pitching_notes_modal.value = pitching_notes;
     mental_notes_modal.value = mental_notes;
-    drill_notes_modal.value = drill_notes;
+    // drill_notes_modal.value = drill_notes;
+
+    fillModalRows('edit-tp-plyo-rows', 'tp-drill-row-template', readTableDrillRows('plyo_drills_body'), TP_DRILL_FIELDS);
+    fillModalRows('edit-tp-catch-rows', 'tp-drill-row-template', readTableDrillRows('catch_drills_body'), TP_DRILL_FIELDS);
 }
 
 saveTP_Btn.onclick = function () {
@@ -294,7 +331,9 @@ saveTP_Btn.onclick = function () {
         throwing_notes: document.getElementById("throwing-notes").value,
         pitching_notes: document.getElementById("pitching-notes").value,
         mental_notes: document.getElementById("mental-notes").value,
-        drill_notes: document.getElementById("drill-notes").value
+        // drill_notes: document.getElementById("drill-notes").value,
+        plyo_drills: readModalRows('edit-tp-plyo-rows', TP_DRILL_FIELDS),
+        catch_drills: readModalRows('edit-tp-catch-rows', TP_DRILL_FIELDS)
     }
 
     fetch('/api/updateThrowingPlan',

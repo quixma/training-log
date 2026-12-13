@@ -10,6 +10,17 @@
 
 <form id="inszn_throwing_plan" method="POST" action="/submit_inszn_throwing_plan">
 	  <h2>Update Throwing Plan</h2>
+
+  <!-- Import Prior Throwing Plan -->
+  <div class="field-group">
+    <label for="import-throwing-plan">Import Prior Throwing Plan</label>
+    <select autocomplete="off" id="import-throwing-plan">
+      <option value="">Import Prior Throwing Plan</option>
+      {% for data in plan_dates %}
+      <option value='{{ data["date"] }}'>{{ data["date"] }}</option>
+      {% endfor %}
+    </select>
+  </div>
  
   <!-- Date + Throwing Block -->
   <div class="row-2col">
@@ -52,6 +63,7 @@
   </div>
  
   <!-- Pre Throw Work -->
+  <!--
   <h3>Pre Throw Work</h3>
   <div id="prethrow-container">
     <div class="prethrow-row">
@@ -75,20 +87,17 @@
     <label for="prethrow-notes">Pre Throw Notes</label>
     <textarea id="prethrow-notes" name="prethrow_notes"></textarea>
   </div>
+  -->
  
   <!-- Plyo Work -->
   <h3>Plyo Work</h3>
   <div id="plyo-drills-container">
     <div class="plyo-drill-row">
       <input type="text" name="plyo_drill_name[]" placeholder="Drill Name">
-      <select autocomplete="off" name="plyo_drill_type[]">
-        <option value="">Drill Type</option>
-        <option value="Plyo">Plyo</option>
-        <option value="Mound_Plyo">Mound Plyo</option>
-        <option value="Implement">Implement</option>
-      </select>
-      <label for="plyo_throw_count[]">Throws</label>
-      <input type="text" id="plyo_throw_count[]" name="plyo_throw_count[]" placeholder="0">
+      <input type="text" name="plyo_ball_weight[]" placeholder="Ball Weights">
+      <input type="text" name="plyo_target_velo[]" placeholder="Target Velo (e.g. 65-71)">
+      <input type="text" name="plyo_throw_count[]" placeholder="Throws">
+      <input type="text" name="plyo_drill_notes[]" placeholder="Notes">
     </div>
   </div>
   <div class="btn-group">
@@ -101,8 +110,10 @@
   <div id="catch-drills-container">
     <div class="catch-drill-row">
       <input type="text" name="catch_drill_name[]" placeholder="Drill Name">
-      <label for="catch_throw_count[]">Throws</label>
-      <input type="text" id="catch_throw_count[]" name="catch_throw_count[]" placeholder="0">
+      <input type="text" name="catch_ball_weight[]" placeholder="Ball Weights">
+      <input type="text" name="catch_target_velo[]" placeholder="Target Velo (e.g. 65-71)">
+      <input type="text" name="catch_throw_count[]" placeholder="Throws">
+      <input type="text" name="catch_drill_notes[]" placeholder="Notes">
     </div>
   </div>
   <div class="btn-group">
@@ -110,10 +121,12 @@
     <button type="button" class="btn-delete" onclick="deleteCatchDrillRow()">Remove Drill</button>
   </div>
  
+  <!--
   <div class="field-group">
     <label for="drill-notes">Drill Notes</label>
     <textarea id="drill-notes" name="drill_notes"></textarea>
   </div>
+  -->
  
   <button type="submit">Update Throwing Plan</button>
 

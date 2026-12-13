@@ -26,40 +26,54 @@ function selectFormRow(event) {
 document.addEventListener('click', selectFormRow);
 document.addEventListener('focusin', selectFormRow);
 
-function addPlyoDrillRow() {
+function addPlyoDrillRow(values) {
     const container = document.getElementById('plyo-drills-container');
     const newRow = document.createElement('div');
     newRow.classList.add('plyo-drill-row');
     newRow.innerHTML = `
       <input type="text" name="plyo_drill_name[]" placeholder="Drill Name">
-      <select autocomplete="off" name="plyo_drill_type[]">
-      	<option value="">Drill Type</option>
-      	<option value="Plyo">Plyo</option>
-      	<option value="Mound_Plyo">Mound Plyo</option>
-      	<option value="Implement">Implement</option>
-      </select>
-      <label for="plyo_throw_count[]">Throws</label>
-      <input type="text" id="plyo_throw_count[]" name="plyo_throw_count[]" placeholder="0">
+      <input type="text" name="plyo_ball_weight[]" placeholder="Ball Weights">
+      <input type="text" name="plyo_target_velo[]" placeholder="Target Velo (e.g. 65-71)">
+      <input type="text" name="plyo_throw_count[]" placeholder="Throws">
+      <input type="text" name="plyo_drill_notes[]" placeholder="Notes">
     `;
     container.appendChild(newRow);
-    clearRow(newRow);
+    if (values) {
+        newRow.querySelector('input[name="plyo_drill_name[]"]').value = values.drill_name || "";
+        newRow.querySelector('input[name="plyo_ball_weight[]"]').value = values.ball_weight || "";
+        newRow.querySelector('input[name="plyo_target_velo[]"]').value = values.target_velo || "";
+        newRow.querySelector('input[name="plyo_throw_count[]"]').value = values.throw_count || "";
+        newRow.querySelector('input[name="plyo_drill_notes[]"]').value = values.drill_notes || "";
+    } else {
+        clearRow(newRow);
+    }
 }
 
 function deletePlyoDrillRow() {
     deleteSelectedRow('plyo-drills-container', 'plyo-drill-row');
 }
 
-function addCatchDrillRow() {
+function addCatchDrillRow(values) {
     const container = document.getElementById('catch-drills-container');
     const newRow = document.createElement('div');
     newRow.classList.add('catch-drill-row');
     newRow.innerHTML = `
       <input type="text" name="catch_drill_name[]" placeholder="Drill Name">
-      <label for="catch_throw_count[]">Throws</label>
-      <input type="text" id="catch_throw_count[]" name="catch_throw_count[]" placeholder="0">
+      <input type="text" name="catch_ball_weight[]" placeholder="Ball Weights">
+      <input type="text" name="catch_target_velo[]" placeholder="Target Velo (e.g. 65-71)">
+      <input type="text" name="catch_throw_count[]" placeholder="Throws">
+      <input type="text" name="catch_drill_notes[]" placeholder="Notes">
     `;
     container.appendChild(newRow);
-    clearRow(newRow);
+    if (values) {
+        newRow.querySelector('input[name="catch_drill_name[]"]').value = values.drill_name || "";
+        newRow.querySelector('input[name="catch_ball_weight[]"]').value = values.ball_weight || "";
+        newRow.querySelector('input[name="catch_target_velo[]"]').value = values.target_velo || "";
+        newRow.querySelector('input[name="catch_throw_count[]"]').value = values.throw_count || "";
+        newRow.querySelector('input[name="catch_drill_notes[]"]').value = values.drill_notes || "";
+    } else {
+        clearRow(newRow);
+    }
 }
 
 function deleteCatchDrillRow() {
@@ -87,4 +101,53 @@ function addPreThrowDrillRow() {
 
 function deletePreThrowDrillRow() {
     deleteSelectedRow('prethrow-container', 'prethrow-row');
+}
+
+const importThrowingPlanSelect = document.getElementById('import-throwing-plan');
+if (importThrowingPlanSelect) {
+    importThrowingPlanSelect.addEventListener('change', ImportPriorThrowingPlan);
+}
+
+async function ImportPriorThrowingPlan() {
+    const date = importThrowingPlanSelect.value;
+    if (!date) return;
+
+    const response = await fetch('/api/getInsznThrowingPlan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(date)
+    });
+
+    if (!response.ok) {
+        console.log('Import failed:', await response.text());
+        alert('Import failed. See console.');
+        return;
+    }
+
+    const data = await response.json();
+    const tp = data.tp || {};
+    const plyo = data.plyo_drills || [];
+    const catchPlay = data.catch_drills || [];
+
+    document.getElementById('throwing-block').value = tp.throwing_block || "";
+    document.getElementById('throwing-days').value = tp.throwing_sessions || "";
+    document.getElementById('throwing-notes').value = tp.throwing_notes || "";
+    document.getElementById('pitching-notes').value = tp.pitching_notes || "";
+    document.getElementById('mental-notes').value = tp.mental_notes || "";
+
+    const plyoContainer = document.getElementById('plyo-drills-container');
+    plyoContainer.innerHTML = "";
+    if (plyo.length > 0) {
+        plyo.forEach(dr => addPlyoDrillRow(dr));
+    } else {
+        addPlyoDrillRow();
+    }
+
+    const catchContainer = document.getElementById('catch-drills-container');
+    catchContainer.innerHTML = "";
+    if (catchPlay.length > 0) {
+        catchPlay.forEach(dr => addCatchDrillRow(dr));
+    } else {
+        addCatchDrillRow();
+    }
 }

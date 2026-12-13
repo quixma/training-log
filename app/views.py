@@ -65,7 +65,8 @@ def outing_report():
 
 @app.route('/inszn_throwing_plan', methods=["GET", "POST"])
 def inszn_throwing_plan():
-    return render_template('inszn_throwing_plan.html')
+    plan_dates = get_inszn_throwing_plan_dates()
+    return render_template('inszn_throwing_plan.html', plan_dates=plan_dates)
 
 @app.route('/game_data_dashboard', methods=["GET", "POST"])
 def game_data_dashboard():
