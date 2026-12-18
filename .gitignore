@@ -50,6 +50,7 @@ features.txt
 /migrations
 /tests
 /docs
+/.agents
 
 # Kate/KWrite editor swap files
 .*.kate-swp
