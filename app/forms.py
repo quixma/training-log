@@ -35,6 +35,27 @@ def submit_insznthrow():
                 }
                 drill_list.append(drill_entry)
 
+        velo_constraints = request.form.getlist("velo_constraint[]")
+        velo_weights = request.form.getlist("velo_ball_weight[]")
+        velo_ranges = request.form.getlist("velo_range[]")
+        velo_list = []
+
+        if len(velo_constraints) == len(velo_weights) == len(velo_ranges):
+            for x in range(len(velo_constraints)):
+                raw_constraint = velo_constraints[x].strip() if velo_constraints[x] else ""
+                raw_weight = velo_weights[x].strip() if velo_weights[x] else ""
+                raw_range = velo_ranges[x].strip() if velo_ranges[x] else ""
+
+                #skip blank velo rows left untouched on the form
+                if not raw_constraint and not raw_weight and not raw_range:
+                    continue
+
+                velo_list.append({
+                    "constraint_name": raw_constraint or None,
+                    "ball_weight": raw_weight or None,
+                    "velo_range": raw_range or None,
+                })
+
         form_data = {
             "date": request.form.get("date"),
             "throwing_block": request.form.get("throwing_block"),
@@ -46,7 +67,8 @@ def submit_insznthrow():
             "rpe": request.form.get('rpe'),
             "arm_readiness": request.form.get('arm_readiness'),
             "notes": request.form.get('notes'),
-            "drills": drill_list
+            "drills": drill_list,
+            "velos": velo_list
             }
         #converts unentered field values to None
         form_data = {key: None if value == "" else value for key, value in form_data.items()}
@@ -104,10 +126,10 @@ def submit_insznthrow():
         )
         
         session_id = cursor.lastrowid
-        for entry in validated.drills:
+        for entry in validated.velos:
             cursor.execute(
-                "INSERT INTO drills (session_id, implement_type, throw_type, ball_weight, throw_count) VALUES (?,?,?,?,?)",
-                (session_id, entry.implement_type, entry.throw_type, entry.ball_weight, entry.throw_count),
+                "INSERT INTO drill_velos (session_id, constraint_name, ball_weight, velo_range) VALUES (?,?,?,?)",
+                (session_id, entry.constraint_name, entry.ball_weight, entry.velo_range),
             )
         conn.commit()
         conn.close()

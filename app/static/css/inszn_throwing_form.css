@@ -208,7 +208,8 @@
 }
 
 /* ── Drills Container ───────────────────────── */
-#drills-container {
+#drills-container,
+#velos-container {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -224,6 +225,10 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   transition: border-color var(--transition);
+}
+
+.velo-row {
+  grid-template-columns: 1fr 1fr 1fr;
 }
 
 .drill-row:hover {

@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Automatically detect text files and normalize them to LF in the repo
+* text=auto eol=lf

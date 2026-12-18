@@ -71,3 +71,34 @@ function addDrillRow() {
 function deleteDrillRow() {
     deleteSelectedRow('drills-container', 'drill-row');
 }
+
+function addVeloRow() {
+    const container = document.getElementById('velos-container');
+    const newRow = document.createElement('div');
+    newRow.classList.add('drill-row', 'velo-row');
+    newRow.innerHTML = `
+      <input type="text" name="velo_constraint[]" placeholder="Constraint">
+      <select autocomplete="off" name="velo_ball_weight[]">
+        <option value="">Ball Weight</option>
+        <option value="3">3</option>
+        <option value="3.5">3.5</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="9">9</option>
+        <option value="11">11</option>
+        <option value="16">16</option>
+        <option value="21">21</option>
+        <option value="32">32</option>
+        <option value="48">48</option>
+        <option value="64">64</option>
+      </select>
+      <input type="text" name="velo_range[]" placeholder="Velo Range">
+    `;
+    container.appendChild(newRow);
+}
+
+function deleteVeloRow() {
+    deleteSelectedRow('velos-container', 'drill-row');
+}

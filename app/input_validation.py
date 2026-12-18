@@ -8,6 +8,11 @@ class ThrowingLogDrillEntry(BaseModel):
     ball_weight: Optional[str] = None
     throw_count: Optional[Annotated[int, Field(gt= 0)]] = None
 
+class ThrowingLogVeloEntry(BaseModel):
+    constraint_name: Optional[str] = None
+    ball_weight: Optional[str] = None
+    velo_range: Optional[str] = None
+
 class ThrowingLogModel(BaseModel):
     date: date
     throwing_block: Literal["deload", "on_ramp", "velo_phase", "pre_season", "in_season", "return_to_throw"]
@@ -25,6 +30,7 @@ class ThrowingLogModel(BaseModel):
     arm_readiness: Optional[Annotated[float, Field(ge= 1, le=10)]] = None
     notes: Optional[str] = None
     drills: list[ThrowingLogDrillEntry]
+    velos: list[ThrowingLogVeloEntry] = []
 
 class ThrowingPlanPrethrowDrillEntry(BaseModel):
     drill_name: Optional[str]

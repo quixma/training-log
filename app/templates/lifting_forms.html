@@ -16,9 +16,9 @@
   <button class="tablinks active" onclick="openTab(event, 'workout_form')">Workout Form</button>
   <button class="tablinks" onclick="openTab(event, 'warmup_form')">Warmup Form</button>
   <button class="tablinks" onclick="openTab(event, 'throwing_day_form')">Throwing Form</button>
-  <button class="tablinks" data-tab="warmup_workouts" onclick="openTab(event, 'warmup_workouts')">View Warmups</button>
-  <button class="tablinks" data-tab="workouts" onclick="openTab(event, 'workouts')">View Workouts</button>
-  <button class="tablinks" data-tab="ThrowingDays" onclick="openTab(event, 'ThrowingDays')">View Throwing Days</button>
+  <button class="tablinks" data-tab="warmup_workouts" onclick="openTab(event, 'warmup_workouts')">Warmups</button>
+  <button class="tablinks" data-tab="workouts" onclick="openTab(event, 'workouts')">Workouts</button>
+  <button class="tablinks" data-tab="ThrowingDays" onclick="openTab(event, 'ThrowingDays')">Throwing Days</button>
 </div>
 
 <!-- ══ WORKOUT INPUT FORM TAB ══════════════════════════════ -->
@@ -177,7 +177,7 @@
     <div class="section-card-header">
       <h3>Warmups</h3>
       <select autocomplete="off" id="retrieve-warmup">
-        <option value="">Select Warmup to View</option>
+        <option value="">Select Warmup</option>
         {% for data in warmup_names %}
         <option value='{{ data["name"] }}'>{{ data["name"] }}</option>
         {% endfor %}
@@ -216,13 +216,15 @@
       <select autocomplete="off" id="retrieve-workout-type">
         <option value="">Select Workout Type</option>
         {% for workout_type in workout_types %}
+        {% if workout_type not in ("Warmup", "Throwing") %}
         <option value='{{ workout_type }}'>{{ workout_type }}</option>
+        {% endif %}
         {% endfor %}
       </select>
       <!-- deliberately empty: the names belong to whichever type is picked, and the type
            select opens blank. GetWorkoutsByType() fills this in -->
       <select autocomplete="off" id="retrieve-workout">
-        <option value="">Select Workout to View</option>
+        <option value="">Select Workout</option>
       </select>
       <button id="editWorkout" class="btn-action">Edit Workout</button>
     </div>
@@ -260,7 +262,7 @@
       <h3>Throwing Days</h3>
       <span class="day-meta" id="throwing-day-meta"></span>
       <select autocomplete="off" id="retrieve-throwing-day">
-        <option value="">Select Throwing Day to View</option>
+        <option value="">Select Throwing Day</option>
         {% for data in throwing_day_names %}
         <option value='{{ data["day_name"] }}'>{{ data["day_name"] }}</option>
         {% endfor %}
