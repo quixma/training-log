@@ -1,11 +1,12 @@
 from app import app
-from app.input_validation import UpdateThrowingPlanModel, PlayerGoalsModel, UpdateWorkoutModel, UpdateWarmupModel, UpdateThrowingDayModel, WorkoutNotesModel, WeeklyTargetsModel, WeightLogModel
+from app.input_validation import UpdateThrowingPlanModel, PlayerGoalsModel, UpdateWorkoutModel, UpdateWarmupModel, UpdateThrowingDayModel, WorkoutNotesModel, WeeklyTargetsModel, WeightLogModel, NewWorkoutModel, NewWarmupModel, NewThrowingDayModel
 from app.models import get_db_connection, get_warmup_by_name, get_workout_by_name, get_workout_names, WORKOUT_TYPES, get_weight_log, get_previous_weight_log
 from app.models import CALENDAR_ORDER_BY
 from app.models import get_throwing_day_by_name, get_bodyNotes, get_workoutLogNotes, get_throwing_workouts_by_name, get_warmup_names
-from app.models import get_workout_notes, get_weekly_targets, get_player_goals, split_throwing_plan_drills
+from app.models import get_workout_notes, get_weekly_targets, get_player_goals, split_throwing_plan_drills, break_sentences
 from app.models import get_workout_for_edit, get_warmup_for_edit, get_throwing_day_for_edit
 from app.models import update_workout, update_warmup, update_throwing_day, save_weight_log
+from app.models import create_workout, create_warmup, create_throwing_day
 from app.models import delete_workout, delete_warmup, delete_throwing_day, blank_to_none
 from app.models import OUTING_REPORT_FOLDER, OUTING_SPLIT_COLUMNS, OUTING_MVMT_COLUMNS, OUTING_STRIKES_COLUMNS
 from app.models import OUTING_MISS_COLUMNS, OUTING_DAMAGE_COLUMNS, OUTING_SUMMARY_COLUMNS
@@ -333,14 +334,14 @@ def getThrowingNotes():
     results = cursor.execute('Select id, date, notes from throwing_sessions Where date <= ? Order by date desc LIMIT ?', (date,time,)).fetchall()
     conn.close()
     
-    updated_notes = [] #adds linebreak after every .
+    updated_notes = []
     for row in results:
         notes = row["notes"] or ""
         updated_notes.append({
             "id": row["id"],
             "date": row["date"],
             "notes": notes,
-            "notes_html": notes.replace(".", ".<br>"),
+            "notes_html": break_sentences(notes),
     })
     return jsonify([dict(row) for row in updated_notes])
 
@@ -355,14 +356,14 @@ def getThrowingNotesByDay():
     results = cursor.execute('Select id, date, notes from throwing_sessions Where session_type = ? Order by date desc LIMIT ?', (throwing_day,time,)).fetchall()
     conn.close()
     
-    updated_notes = [] #adds linebreak after every .
+    updated_notes = []
     for row in results:
         notes = row["notes"] or ""
         updated_notes.append({
             "id": row["id"],
             "date": row["date"],
             "notes": notes,
-            "notes_html": notes.replace(".", ".<br>"),
+            "notes_html": break_sentences(notes),
     })
     return jsonify([dict(row) for row in updated_notes])
 
@@ -375,7 +376,7 @@ def getGameNotes():
     results = cursor.execute('select id, date, opponent, subjective_notes, feel_notes, mental_notes, delivery_notes, post_outing_notes from game_journal Where date = ?', (date,)).fetchall()
     conn.close()
     
-    updated_game_notes = [] #adds line break after every .
+    updated_game_notes = []
     for row in results:
         s_notes = row['subjective_notes'] or ""
         f_notes = row['feel_notes'] or ""
@@ -386,11 +387,11 @@ def getGameNotes():
         updated_game_notes.append({
             "date": row["date"],
             "opponent": row["opponent"],
-            "subjective_notes": s_notes.replace(".", ".<br>"),
-            "feel_notes": f_notes.replace(".", ".<br>"),
-            "mental_notes": m_notes.replace(".", ".<br>"),
-            "delivery_notes": d_notes.replace(".", ".<br>"),
-            "post_outing_notes": po_notes.replace(".", ".<br>"),
+            "subjective_notes": break_sentences(s_notes),
+            "feel_notes": break_sentences(f_notes),
+            "mental_notes": break_sentences(m_notes),
+            "delivery_notes": break_sentences(d_notes),
+            "post_outing_notes": break_sentences(po_notes),
             "id": row['id'],
             })
     return jsonify([dict(row) for row in updated_game_notes])
@@ -407,6 +408,12 @@ def getInsznThrowingPlan():
 
     for x in results: #converts sqlite objects into dictionary, since its only one "row" returned dont need to do it like drills where there is multiple
         rdict = dict(x) #just have to add the one row to dict
+        rdict["sessions_html"] = break_sentences(rdict.get("throwing_sessions"))
+        rdict["th_notes_html"] = break_sentences(rdict.get("throwing_notes"))
+        rdict["p_notes_html"] = break_sentences(rdict.get("pitching_notes"))
+        rdict["m_notes_html"] = break_sentences(rdict.get("mental_notes"))
+        rdict["d_notes_html"] = break_sentences(rdict.get("drill_notes"))
+        rdict["pt_notes_html"] = break_sentences(rdict.get("prethrow_notes"))
 
     drills = cursor.execute("Select * from throwing_plan_drills Where sessionId = ?", (rdict["id"],)).fetchall() #gets drills based on id from first query
     pre = cursor.execute("Select * from throwing_plan_prethrow Where sessionID = ?", (rdict["id"],)).fetchall()
@@ -923,6 +930,80 @@ def updateThrowingDay():
         return jsonify({"error": "No row updated"}), 404
 
     return jsonify({"status": "update complete"}), 200
+
+@app.route("/api/createWorkout", methods = ["POST"])
+def createWorkout():
+    #an edit modal that started from a prior workout saves here. the payload is the same
+    #as updateWorkout minus the id, so the record the modal was opened from is untouched
+    data = request.get_json()
+    workout = {
+        "date": data.get("date"),
+        "workout_type": data.get("workout_type"),
+        "workout_name": data.get("workout_name"),
+        "notes": data.get("notes"),
+        "exercises": data.get("exercises") or [],
+        }
+    try:
+        NewWorkoutModel(**workout)
+    except ValidationError as e:
+        return jsonify(e.errors()), 400
+
+    #skip rows the user emptied out rather than removed
+    exercises = [blank_to_none(x) for x in workout["exercises"] if any(x.values())]
+    workout_id = create_workout(
+        blank_to_none({key: workout[key] for key in ("date", "workout_type", "workout_name", "notes")}),
+        exercises)
+
+    return jsonify({"status": "create complete", "id": workout_id}), 200
+
+@app.route("/api/createWarmup", methods = ["POST"])
+def createWarmup():
+    data = request.get_json()
+    warmup = {
+        "date": data.get("date"),
+        "name": data.get("name"),
+        "rollout_ex": data.get("rollout_ex"),
+        "spine_ex": data.get("spine_ex"),
+        "hip_ex": data.get("hip_ex"),
+        "shoulder_ex": data.get("shoulder_ex"),
+        "arm_ex": data.get("arm_ex"),
+        "dynamic_ex": data.get("dynamic_ex"),
+        "notes": data.get("notes"),
+        }
+    try:
+        NewWarmupModel(**warmup)
+    except ValidationError as e:
+        return jsonify(e.errors()), 400
+
+    warmup_id = create_warmup(blank_to_none(warmup))
+
+    return jsonify({"status": "create complete", "id": warmup_id}), 200
+
+@app.route("/api/createThrowingDay", methods = ["POST"])
+def createThrowingDay():
+    data = request.get_json()
+    day = {
+        "date": data.get("date"),
+        "day_name": data.get("day_name"),
+        "session_type": data.get("session_type"),
+        "notes": data.get("notes"),
+        "plyo_drills": data.get("plyo_drills") or [],
+        "throwing_drills": data.get("throwing_drills") or [],
+        }
+    try:
+        NewThrowingDayModel(**day)
+    except ValidationError as e:
+        return jsonify(e.errors()), 400
+
+    drills_by_type = { #skip rows the user emptied out rather than removed
+        "plyo": [blank_to_none(x) for x in day["plyo_drills"] if any(x.values())],
+        "throwing": [blank_to_none(x) for x in day["throwing_drills"] if any(x.values())],
+        }
+    day_id = create_throwing_day(
+        blank_to_none({key: day[key] for key in ("date", "day_name", "session_type", "notes")}),
+        drills_by_type)
+
+    return jsonify({"status": "create complete", "id": day_id}), 200
 
 @app.route("/api/deleteRecord", methods = ["POST"])
 def deleteRecord():

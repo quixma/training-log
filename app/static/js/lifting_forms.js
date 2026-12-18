@@ -148,6 +148,11 @@ const saveWarmupBtn = document.getElementById('saveWarmup')
 const deleteWorkoutBtn = document.getElementById('deleteWorkout')
 const deleteWarmupBtn = document.getElementById('deleteWarmup')
 
+//the modals remember the name and date they were opened with, so a save that changed
+//either one can be told apart from an ordinary edit
+const editWorkoutModal = document.getElementById('editWorkout-modal')
+const editWarmupModal = document.getElementById('editWarmup-modal')
+
 //pairs each exercise row field with its key in the workout payload
 const EXERCISE_FIELDS = {
     '.row-ex-block': 'ex_block',
@@ -332,6 +337,9 @@ editWorkoutBtn.onclick = async function () {
     document.getElementById("edit-workout-notes").value = record.notes;
     //fills in exercise details, sets, reps etc
     fillModalRows('edit-ex-rows', 'ex-row-template', record.exercises, EXERCISE_FIELDS);
+    //the loaded name and date are what makes this workout "the same one" on save
+    editWorkoutModal.dataset.originalDate = record.date;
+    editWorkoutModal.dataset.originalName = record.workout_name;
 
     openModal('editWorkout-modal');
 }
@@ -340,8 +348,7 @@ document.getElementById('addExRow').onclick = () => addModalRow('edit-ex-rows', 
 document.getElementById('removeExRow').onclick = () => removeModalRow('edit-ex-rows');
 
 saveWorkoutBtn.onclick = function () {
-    const updatedWorkout = {
-        id: Number(workoutCard.dataset.recordId),
+    const workout = {
         date: document.getElementById("edit-workout-date").value,
         workout_type: document.getElementById("edit-workout-type").value,
         workout_name: document.getElementById("edit-workout-name").value,
@@ -349,7 +356,16 @@ saveWorkoutBtn.onclick = function () {
         exercises: readModalRows('edit-ex-rows', EXERCISE_FIELDS)
     }
 
-    submitRecordChange('/api/updateWorkout', updatedWorkout, 'Update failed.', 'workouts');
+    //a workout saved under a new name or date is a new workout, so the one it was
+    //opened from keeps its own name, date, and exercises
+    if (workout.date !== editWorkoutModal.dataset.originalDate ||
+        workout.workout_name !== editWorkoutModal.dataset.originalName) {
+        submitRecordChange('/api/createWorkout', workout, 'Save failed.', 'workouts');
+        return;
+    }
+
+    workout.id = Number(workoutCard.dataset.recordId);
+    submitRecordChange('/api/updateWorkout', workout, 'Update failed.', 'workouts');
 }
 
 deleteWorkoutBtn.onclick = function () {
@@ -377,13 +393,15 @@ editWarmupBtn.onclick = async function () {
     document.getElementById("edit-warmup-arm").value = record.arm_ex;
     document.getElementById("edit-warmup-dynamic").value = record.dynamic_ex;
     document.getElementById("edit-warmup-notes").value = record.notes;
+    //the loaded name and date are what makes this warmup "the same one" on save
+    editWarmupModal.dataset.originalDate = record.date;
+    editWarmupModal.dataset.originalName = record.name;
 
     openModal('editWarmup-modal');
 }
 
 saveWarmupBtn.onclick = function () {
-    const updatedWarmup = {
-        id: Number(warmupCard.dataset.recordId),
+    const warmup = {
         date: document.getElementById("edit-warmup-date").value,
         name: document.getElementById("edit-warmup-name").value,
         rollout_ex: document.getElementById("edit-warmup-rollout").value,
@@ -395,7 +413,16 @@ saveWarmupBtn.onclick = function () {
         notes: document.getElementById("edit-warmup-notes").value
     }
 
-    submitRecordChange('/api/updateWarmup', updatedWarmup, 'Update failed.', 'warmup_workouts');
+    //a warmup saved under a new name or date is a new warmup, so the one it was
+    //opened from keeps its own name and date
+    if (warmup.date !== editWarmupModal.dataset.originalDate ||
+        warmup.name !== editWarmupModal.dataset.originalName) {
+        submitRecordChange('/api/createWarmup', warmup, 'Save failed.', 'warmup_workouts');
+        return;
+    }
+
+    warmup.id = Number(warmupCard.dataset.recordId);
+    submitRecordChange('/api/updateWarmup', warmup, 'Update failed.', 'warmup_workouts');
 }
 
 deleteWarmupBtn.onclick = function () {
@@ -420,6 +447,9 @@ const throwingDayCard = document.getElementById('throwing-day-card')
 const editThrowingDayBtn = document.getElementById('editThrowingDay')
 const saveThrowingDayBtn = document.getElementById('saveThrowingDay')
 const deleteThrowingDayBtn = document.getElementById('deleteThrowingDay')
+
+//remembers the name and date the modal opened with, same as the workout and warmup modals
+const editThrowingDayModal = document.getElementById('editThrowingDay-modal')
 
 //pairs each drill row field with its key in the throwing day payload
 const DRILL_FIELDS = {
@@ -505,6 +535,9 @@ editThrowingDayBtn.onclick = async function () {
     document.getElementById("edit-day-notes").value = record.notes;
     fillModalRows('edit-plyo-rows', 'drill-row-template', record.plyo_drills, DRILL_FIELDS);
     fillModalRows('edit-throwing-rows', 'drill-row-template', record.throwing_drills, DRILL_FIELDS);
+    //the loaded name and date are what makes this day "the same one" on save
+    editThrowingDayModal.dataset.originalDate = record.date;
+    editThrowingDayModal.dataset.originalName = record.day_name;
 
     openModal('editThrowingDay-modal');
 }
@@ -515,8 +548,7 @@ document.getElementById('addThrowingRow').onclick = () => addModalRow('edit-thro
 document.getElementById('removeThrowingRow').onclick = () => removeModalRow('edit-throwing-rows');
 
 saveThrowingDayBtn.onclick = function () {
-    const updatedDay = {
-        id: Number(throwingDayCard.dataset.recordId),
+    const day = {
         date: document.getElementById("edit-day-date").value,
         day_name: document.getElementById("edit-day-name").value,
         session_type: document.getElementById("edit-day-session-type").value,
@@ -525,7 +557,16 @@ saveThrowingDayBtn.onclick = function () {
         throwing_drills: readModalRows('edit-throwing-rows', DRILL_FIELDS)
     }
 
-    submitRecordChange('/api/updateThrowingDay', updatedDay, 'Update failed.', 'ThrowingDays');
+    //a day saved under a new name or date is a new day, so the one it was opened from
+    //keeps its own name, date, and drills
+    if (day.date !== editThrowingDayModal.dataset.originalDate ||
+        day.day_name !== editThrowingDayModal.dataset.originalName) {
+        submitRecordChange('/api/createThrowingDay', day, 'Save failed.', 'ThrowingDays');
+        return;
+    }
+
+    day.id = Number(throwingDayCard.dataset.recordId);
+    submitRecordChange('/api/updateThrowingDay', day, 'Update failed.', 'ThrowingDays');
 }
 
 deleteThrowingDayBtn.onclick = function () {

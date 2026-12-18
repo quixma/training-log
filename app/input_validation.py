@@ -157,3 +157,14 @@ class UpdateThrowingDayModel(BaseModel):
     notes: Optional[str]
     plyo_drills: list[ThrowingDayDrillEntry]
     throwing_drills: list[ThrowingDayDrillEntry]
+
+#saving an edited record under a new name or date inserts one, so the payload is the
+#update shape minus the id. these override that one field rather than repeat the rest
+class NewWorkoutModel(UpdateWorkoutModel):
+    id: Optional[int] = None
+
+class NewWarmupModel(UpdateWarmupModel):
+    id: Optional[int] = None
+
+class NewThrowingDayModel(UpdateThrowingDayModel):
+    id: Optional[int] = None

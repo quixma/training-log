@@ -16,6 +16,10 @@ def round_throws(value):
     #workload is stored and shown as whole throws; round half up to match SQLite round() and JS Math.round()
     return int(Decimal(str(value)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
+#the line-per-newline treatment every notes and goals panel renders with
+def break_sentences(text):
+    return (text or "").replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
+
 def get_throwing_notes():
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -25,13 +29,13 @@ def get_throwing_notes():
     notes = cursor.fetchall()
     conn.close()
     
-    updated_notes = [] #adds linebreak after every .
+    updated_notes = []
     for row in notes:
         notes = row["notes"] or ""
         updated_notes.append({
             "date": row["date"],
             "notes": notes,  #raw text, so the edit modal round-trips without adding newlines
-            "notes_html": notes.replace(".", ".<br>"),
+            "notes_html": break_sentences(notes),
             "id": row["id"],
     })
     return updated_notes
@@ -51,7 +55,7 @@ def get_last_throwing_note():
     return {
         "date": row["date"],
         "notes": notes,
-        "notes_html": notes.replace(".", ".<br>"),
+        "notes_html": break_sentences(notes),
         "id": row["id"],
     }
 
@@ -79,7 +83,7 @@ def split_throwing_plan_drills(drills):
             "target_velo": velo,
             "throw_count": count,
             "drill_notes": notes,
-            "drill_notes_html": notes.replace(".", ".<br>"),
+            "drill_notes_html": break_sentences(notes),
         }
         if dtype in CATCH_PLAY_DRILL_TYPES:
             catch_drills.append(entry)
@@ -99,7 +103,7 @@ def get_throwing_plan():
     drills = cursor.fetchall()
     conn.close()
     
-    updatedThrowing_plan = [] #adds line break after every .
+    updatedThrowing_plan = []
     for row in throwing_plan:
         sessions = row['throwing_sessions'] or ""
         th_notes = row['throwing_notes'] or ""
@@ -111,12 +115,18 @@ def get_throwing_plan():
         updatedThrowing_plan.append({
             "date": row["date"],
             "throwing_block": row["throwing_block"],
-            "sessions_html": sessions.replace(".", ".<br>"),
-            "th_notes_html": th_notes.replace(".", ".<br>"),
-            "p_notes_html": p_notes.replace(".", ".<br>"),
-            "m_notes_html": m_notes.replace(".", ".<br>"),
-            "d_notes_html": d_notes.replace(".", ".<br>"),
-            "pt_notes_html": pt_notes.replace(".", ".<br>"),
+            "throwing_sessions": sessions,
+            "throwing_notes": th_notes,
+            "pitching_notes": p_notes,
+            "mental_notes": m_notes,
+            "drill_notes": d_notes,
+            "prethrow_notes": pt_notes,
+            "sessions_html": break_sentences(sessions),
+            "th_notes_html": break_sentences(th_notes),
+            "p_notes_html": break_sentences(p_notes),
+            "m_notes_html": break_sentences(m_notes),
+            "d_notes_html": break_sentences(d_notes),
+            "pt_notes_html": break_sentences(pt_notes),
             "id": row['id'],
             })
 
@@ -145,10 +155,6 @@ def get_inszn_throwing_plan_dates():
 #goals come in two kinds and each dashboard owns one: pitching goals on the throwing dashboard,
 #workout goals on the workout dashboard. every caller names the kind it wants.
 PLAN_TYPES = ('pitching', 'workout')
-
-#the sentence-per-line treatment every notes and goals panel renders with
-def break_sentences(text):
-    return (text or "").replace(".", ".<br>")
 
 #the prose columns of player_goals. date and plan_type are not prose, so they stay untouched.
 GOAL_FIELDS = ("pitching", "arsenal", "delivery", "execution", "gym", "back", "nutrition")
@@ -197,13 +203,13 @@ def get_workout_notes(date=None):
         return None
 
     notes = note["notes"] or ""
-    #same linebreak-after-every-. treatment the other notes panels use
+    #same linebreak-on-newline treatment the other notes panels use
     #the raw text rides along: the edit modal prefills from it, so re-saving cannot
     #feed the <br>-formatted copy back into the table and compound the breaks
     return {
         "date": note["date"],
         "notes": notes,
-        "notes_html": notes.replace(".", ".<br>"),
+        "notes_html": break_sentences(notes),
         }
 
 def get_workout_notes_dates():
@@ -495,7 +501,7 @@ def _format_throwing_day(cursor, day):
             "drill_name": x['drill_name'] or "",
             "ball_weight": x['ball_weight'] or "",
             "throw_count": x['throw_count'] or "",
-            "drill_notes": drill_notes.replace(".", ".<br>"),
+            "drill_notes": break_sentences(drill_notes),
             })
 
     notes = day['notes'] or ""
@@ -505,7 +511,7 @@ def _format_throwing_day(cursor, day):
         "day_name": day['day_name'],
         "date": day['date'],
         "session_type": _SESSION_TYPE_LABELS.get(day['session_type'], day['session_type']),
-        "notes": notes.replace(".", ".<br>"),
+        "notes": break_sentences(notes),
         "drills": drills_formatted,
         }
 
@@ -538,7 +544,7 @@ def get_game_notes():
     game_notes = cursor.execute("select id, date, opponent, subjective_notes, feel_notes, mental_notes, delivery_notes, post_outing_notes from game_journal where in_game = 'yes' order by date DESC LIMIT 1").fetchall()
     conn.close()
     
-    updated_game_notes = [] #adds line break after every .
+    updated_game_notes = []
     for row in game_notes:
         s_notes = row['subjective_notes'] or ""
         f_notes = row['feel_notes'] or ""
@@ -549,11 +555,11 @@ def get_game_notes():
         updated_game_notes.append({
             "date": row["date"],
             "opponent": row["opponent"],
-            "subjective_notes": s_notes.replace(".", ".<br>"),
-            "feel_notes": f_notes.replace(".", ".<br>"),
-            "mental_notes": m_notes.replace(".", ".<br>"),
-            "delivery_notes": gb_notes.replace(".", ".<br>"),
-            "post_outing_notes": po_notes.replace(".", ".<br>"),
+            "subjective_notes": break_sentences(s_notes),
+            "feel_notes": break_sentences(f_notes),
+            "mental_notes": break_sentences(m_notes),
+            "delivery_notes": break_sentences(gb_notes),
+            "post_outing_notes": break_sentences(po_notes),
             "id": row['id'],
             })
         
@@ -747,7 +753,7 @@ def get_bodyNotes(date=None, limit=3):
         
         body_notes.append({
             "Date": x['date'],
-            "body_notes": b_notes.replace(".", ".<br>"),
+            "body_notes": break_sentences(b_notes),
             })
     return body_notes
 
@@ -779,7 +785,7 @@ def get_workoutLogNotes(date=None, limit=3):
 
         workout_notes.append({
             "Date": x['date'],
-            "workout_notes": w_notes.replace(".", ".<br>"),
+            "workout_notes": break_sentences(w_notes),
             })
     return workout_notes
 
@@ -811,13 +817,13 @@ def get_warmups():
         warmups_formatted.append({
             "id": x["Id"],
             "name": x["name"],
-            "rollout_ex": r_ex.replace(".", ".<br>"),
-            "spine_ex": sp_ex.replace(".", ".<br>"),
-            "hip_ex": h_ex.replace(".", ".<br>"),
-            "shoulder_ex": sh_ex.replace(".", ".<br>"),
-            "arm_ex": a_ex.replace(".", ".<br>"),
-            "dynamic_ex": dy_ex.replace(".", ".<br>"),
-            "notes": notes.replace(".", ".<br>"),
+            "rollout_ex": break_sentences(r_ex),
+            "spine_ex": break_sentences(sp_ex),
+            "hip_ex": break_sentences(h_ex),
+            "shoulder_ex": break_sentences(sh_ex),
+            "arm_ex": break_sentences(a_ex),
+            "dynamic_ex": break_sentences(dy_ex),
+            "notes": break_sentences(notes),
             })
     
     return warmups_formatted
@@ -876,7 +882,7 @@ def _format_workout(cursor, workout):
             "ex_block": x['ex_block'] or "",
             "ex_name": x['ex_name'] or "",
             "sets_reps": x['sets_reps'] or "",
-            "ex_notes": ex_notes.replace(".", ".<br>"),
+            "ex_notes": break_sentences(ex_notes),
             #the weight log prefills its note field with this, and an <input> would
             #show the <br> markup rather than break on it
             "ex_notes_raw": ex_notes,
@@ -887,7 +893,7 @@ def _format_workout(cursor, workout):
     return {
         "id": workout['ID'],
         "workout_name": workout['workout_name'],
-        "notes": notes.replace(".", ".<br>"),
+        "notes": break_sentences(notes),
         #the block, not the order the exercises happened to be typed in, is what the
         #workout is read in - on the workout page and in the weight log alike
         "exercises": order_by_block(exercises_formatted),
@@ -949,13 +955,13 @@ def get_warmup_by_name(workout):
     warmup_formatted = {
         "id": warmups["Id"],
         "name": warmups["name"],
-        "rollout_ex": r_ex.replace(".", ".<br>"),
-        "spine_ex": sp_ex.replace(".", ".<br>"),
-        "hip_ex": h_ex.replace(".", ".<br>"),
-        "shoulder_ex": sh_ex.replace(".", ".<br>"),
-        "arm_ex": a_ex.replace(".", ".<br>"),
-        "dynamic_ex": dy_ex.replace(".", ".<br>"),
-        "notes": notes.replace(".", ".<br>"),
+        "rollout_ex": break_sentences(r_ex),
+        "spine_ex": break_sentences(sp_ex),
+        "hip_ex": break_sentences(h_ex),
+        "shoulder_ex": break_sentences(sh_ex),
+        "arm_ex": break_sentences(a_ex),
+        "dynamic_ex": break_sentences(dy_ex),
+        "notes": break_sentences(notes),
         }
 
     return warmup_formatted
@@ -1037,6 +1043,7 @@ def get_throwing_day_for_edit(day_id):
         "plyo_drills": drills_by_type["plyo"],
         "throwing_drills": drills_by_type["throwing"],
         }
+
 def update_throwing_day(day_id, day, drills_by_type):
     #same wholesale replacement as the workout exercises, one pass per drill block
     conn = get_db_connection()
@@ -1087,6 +1094,52 @@ def update_warmup(warmup_id, warmup):
     conn.commit()
     conn.close()
     return updated
+
+#── saving an edited record under a new name or date ─────────────────────
+#renaming or redating a workout, warmup, or throwing day saves it as a new record, so
+#the one the edit modal was opened from stays as it was. these are the insert side of
+#the update_* functions above and take the same shapes
+
+def create_workout(workout, exercises):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("INSERT INTO workouts (date, workout_type, workout_name, notes) VALUES (?,?,?,?)",
+                   (workout["date"], workout["workout_type"], workout["workout_name"], workout["notes"]))
+    workout_id = cursor.lastrowid
+    for x in exercises:
+        cursor.execute("INSERT INTO workout_ex (session_id, ex_block, ex_name, sets_reps, ex_notes) VALUES (?,?,?,?,?)",
+                       (workout_id, x["ex_block"], x["ex_name"], x["sets_reps"], x["ex_notes"]))
+    conn.commit()
+    conn.close()
+    return workout_id
+
+def create_warmup(warmup):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("INSERT INTO warmups (date, name, rollout_ex, spine_ex, hip_ex, shoulder_ex, arm_ex, dynamic_ex, notes) VALUES (?,?,?,?,?,?,?,?,?)",
+                   (warmup["date"], warmup["name"], warmup["rollout_ex"], warmup["spine_ex"], warmup["hip_ex"],
+                    warmup["shoulder_ex"], warmup["arm_ex"], warmup["dynamic_ex"], warmup["notes"]))
+    warmup_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+    return warmup_id
+
+def create_throwing_day(day, drills_by_type):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("INSERT INTO throwing_days (date, day_name, session_type, notes) VALUES (?,?,?,?)",
+                   (day["date"], day["day_name"], day["session_type"], day["notes"]))
+    day_id = cursor.lastrowid
+    for drill_type in ('plyo', 'throwing'):
+        for x in drills_by_type[drill_type]:
+            cursor.execute("INSERT INTO throwing_day_drills (session_id, drill_type, drill_name, ball_weight, throw_count, drill_notes) VALUES (?,?,?,?,?,?)",
+                           (day_id, drill_type, x["drill_name"], x["ball_weight"], x["throw_count"], x["drill_notes"]))
+    conn.commit()
+    conn.close()
+    return day_id
 
 def _delete_record(table, id_column, record_id):
     #foreign keys are off by default in sqlite, so turn them on for the child-row cascades

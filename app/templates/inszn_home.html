@@ -99,7 +99,11 @@
         </thead>
         <tbody id="throwing_plan_body">
           {% for data in throwing_plan %}
-          <tr id="{{ tableID }}">
+          <tr id="{{ tableID }}"
+              data-sessions="{{ data['throwing_sessions'] }}"
+              data-throwing-notes="{{ data['throwing_notes'] }}"
+              data-pitching-notes="{{ data['pitching_notes'] }}"
+              data-mental-notes="{{ data['mental_notes'] }}">
             <td data-label="Date">{{ data["date"] }}</td>
 				<td data-label="Session breakdown">{{ data["sessions_html"] | safe }}</td>
 				<td data-label="Throwing notes">{{ data["th_notes_html"] | safe }}</td>

@@ -260,10 +260,14 @@ function UpdateThrowingPlanTable(tp, plyo, catchPlay, pre) {
     rowTP.setAttribute('id', tp.id); //updates id of throwing plan table row to the currently displayed throwing plan, so if you edit an old one, routes update to correct throwing plan
 
     row.cells[0].innerText = tp["date"];
-    row.cells[1].innerText = tp["throwing_sessions"];
-    row.cells[2].innerText = tp['throwing_notes'];
-    row.cells[3].innerText = tp['pitching_notes'];
-    row.cells[4].innerText = tp['mental_notes'];
+    row.cells[1].innerHTML = tp["sessions_html"] !== undefined ? tp["sessions_html"] : (tp["throwing_sessions"] || "");
+    row.cells[2].innerHTML = tp["th_notes_html"] !== undefined ? tp["th_notes_html"] : (tp["throwing_notes"] || "");
+    row.cells[3].innerHTML = tp["p_notes_html"] !== undefined ? tp["p_notes_html"] : (tp["pitching_notes"] || "");
+    row.cells[4].innerHTML = tp["m_notes_html"] !== undefined ? tp["m_notes_html"] : (tp["mental_notes"] || "");
+    row.dataset.sessions = tp["throwing_sessions"] || "";
+    row.dataset.throwingNotes = tp["throwing_notes"] || "";
+    row.dataset.pitchingNotes = tp["pitching_notes"] || "";
+    row.dataset.mentalNotes = tp["mental_notes"] || "";
     // drillNotes_row.cells[0].innerText = tp['drill_notes'];
     // prethrowNotes_row.cells[0].innerText = tp['prethrow_notes'];
 
@@ -306,11 +310,11 @@ editTP_Btn.onclick = function () { //edit throwing plan
     const mental_notes_modal = document.getElementById("mental-notes");
     // const drill_notes_modal = document.getElementById("drill-notes");
 
-    //gets current table values displayed in html
-    const throwing_sessions = rowTP.children[1].innerText;
-    const throwing_notes = rowTP.children[2].innerText;
-    const pitching_notes = rowTP.children[3].innerText;
-    const mental_notes = rowTP.children[4].innerText;
+    //gets current table values displayed in html, preferring the raw text stored on the row
+    const throwing_sessions = rowTP.dataset.sessions !== undefined ? rowTP.dataset.sessions : rowTP.children[1].innerText;
+    const throwing_notes = rowTP.dataset.throwingNotes !== undefined ? rowTP.dataset.throwingNotes : rowTP.children[2].innerText;
+    const pitching_notes = rowTP.dataset.pitchingNotes !== undefined ? rowTP.dataset.pitchingNotes : rowTP.children[3].innerText;
+    const mental_notes = rowTP.dataset.mentalNotes !== undefined ? rowTP.dataset.mentalNotes : rowTP.children[4].innerText;
     // const drill_notes = drill_row.children[0].innerText;
 
     //populates modal fields for editing
