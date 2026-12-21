@@ -40,26 +40,19 @@ def get_throwing_notes():
     })
     return updated_notes
 
-def get_last_throwing_note():
-    #the single most recent throwing session's note, shown beneath the throwing plan
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("Select notes, date, id from throwing_sessions Order by date DESC, id DESC LIMIT 1")
-    row = cursor.fetchone()
-    conn.close()
-
-    if not row:
-        return None
-
-    notes = row["notes"] or ""
-    return {
-        "date": row["date"],
-        "notes": notes,
-        "notes_html": break_sentences(notes),
-        "id": row["id"],
-    }
-
 CATCH_PLAY_DRILL_TYPES = ('Throwing', 'Catch_Play', 'Pitching')
+
+#the throwing plan is written one day at a time, Monday through Sunday. keys are the
+#throwing_plan column / form field names, in the order the form and tables show them
+THROWING_PLAN_DAYS = (
+    ("monday", "Monday"),
+    ("tuesday", "Tuesday"),
+    ("wednesday", "Wednesday"),
+    ("thursday", "Thursday"),
+    ("friday", "Friday"),
+    ("saturday", "Saturday"),
+    ("sunday", "Sunday"),
+)
 
 def split_throwing_plan_drills(drills):
     plyo_drills = []
@@ -111,8 +104,14 @@ def get_throwing_plan():
         m_notes = row['mental_notes'] or ""
         d_notes = row['drill_notes'] or ""
         pt_notes = row['prethrow_notes'] or ""
-        
-        updatedThrowing_plan.append({
+        days = {key: (row[key] or "") for key, _ in THROWING_PLAN_DAYS}
+        has_days = any(val.strip() for val in days.values())
+        #plans saved before the day-by-day form only carry throwing_sessions; fall back to
+        #that block only when no day has text AND legacy session text actually exists, so a
+        #new plan saved with blank days still shows today's placeholder and toggle
+        show_days = has_days or not bool(sessions.strip())
+
+        entry = {
             "date": row["date"],
             "throwing_block": row["throwing_block"],
             "throwing_sessions": sessions,
@@ -128,7 +127,13 @@ def get_throwing_plan():
             "d_notes_html": break_sentences(d_notes),
             "pt_notes_html": break_sentences(pt_notes),
             "id": row['id'],
-            })
+            "has_days": has_days,
+            "show_days": show_days,
+            }
+        for key, day_text in days.items():
+            entry[key] = day_text
+            entry[key + "_html"] = break_sentences(day_text) if day_text.strip() else ""
+        updatedThrowing_plan.append(entry)
 
     plyo_drills, catch_drills = split_throwing_plan_drills(drills)
        
@@ -666,6 +671,22 @@ def updateThrowCount(session_id): #updating daily throw count in db after a game
     conn.commit()
     conn.close()
     return
+
+def get_weekly_throws4wk():
+    weeks = 4
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    #groups dates as a whole week, listing in dict as the week starting on monday date, calc sum of total and adjusted throws for that week
+    weekly_throws = cursor.execute(
+        "select DATE(date, 'weekday 0', '-7 days') AS week_start, "
+        "sum(total_throws), "
+        "CAST(round(sum(COALESCE(adjusted_throws, total_throws))) AS INTEGER) "
+        "from throwing_sessions GROUP By week_start ORDER By week_start DESC LIMIT ?",
+        (weeks,),
+    ).fetchall()
+    conn.close()
+
+    return weekly_throws
 
 def get_totalthrows4wk():
     weeks = 4

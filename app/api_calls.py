@@ -3,7 +3,7 @@ from app.input_validation import UpdateThrowingPlanModel, PlayerGoalsModel, Upda
 from app.models import get_db_connection, get_warmup_by_name, get_workout_by_name, get_workout_names, WORKOUT_TYPES, get_weight_log, get_previous_weight_log
 from app.models import CALENDAR_ORDER_BY
 from app.models import get_throwing_day_by_name, get_bodyNotes, get_workoutLogNotes, get_throwing_workouts_by_name, get_warmup_names
-from app.models import get_workout_notes, get_weekly_targets, get_player_goals, split_throwing_plan_drills, break_sentences
+from app.models import get_workout_notes, get_weekly_targets, get_player_goals, split_throwing_plan_drills, break_sentences, THROWING_PLAN_DAYS
 from app.models import get_workout_for_edit, get_warmup_for_edit, get_throwing_day_for_edit
 from app.models import update_workout, update_warmup, update_throwing_day, save_weight_log
 from app.models import create_workout, create_warmup, create_throwing_day
@@ -260,7 +260,13 @@ def updateThrowingPlan():
     throwing_planID = data.get('throwing_planID')
     
     throwing_plan = {
-        "throwing_sessions": data.get('throwing_sessions'),
+        "monday": data.get('monday'),
+        "tuesday": data.get('tuesday'),
+        "wednesday": data.get('wednesday'),
+        "thursday": data.get('thursday'),
+        "friday": data.get('friday'),
+        "saturday": data.get('saturday'),
+        "sunday": data.get('sunday'),
         "throwing_notes": data.get('throwing_notes'),
         "pitching_notes": data.get('pitching_notes'),
         "mental_notes": data.get('mental_notes'),
@@ -276,10 +282,24 @@ def updateThrowingPlan():
     
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("UPDATE throwing_plan SET throwing_sessions = ?, throwing_notes = ?, pitching_notes = ?, mental_notes = ? WHERE id = ?",
-                   ( throwing_plan['throwing_sessions'], throwing_plan['throwing_notes'], throwing_plan['pitching_notes'], throwing_plan['mental_notes'], throwing_planID))
-    # cursor.execute("UPDATE throwing_plan SET throwing_sessions = ?, throwing_notes = ?, pitching_notes = ?, mental_notes = ?, drill_notes = ? WHERE id = ?",
-    #                ( throwing_plan['throwing_sessions'], throwing_plan['throwing_notes'], throwing_plan['pitching_notes'], throwing_plan['mental_notes'], throwing_plan['drill_notes'], throwing_planID))
+    #once a plan is saved with day-by-day entries, retire any legacy throwing_sessions text
+    #on that row so clearing the days later cannot resurrect stale pre-migration text.
+    #editing only notes/drills on a legacy plan leaves throwing_sessions intact.
+    has_any_day = any((throwing_plan[key] or "").strip() for key, _ in THROWING_PLAN_DAYS)
+    if has_any_day:
+        cursor.execute(
+            "UPDATE throwing_plan SET monday = ?, tuesday = ?, wednesday = ?, thursday = ?, friday = ?, saturday = ?, sunday = ?, throwing_sessions = NULL, throwing_notes = ?, pitching_notes = ?, mental_notes = ? WHERE id = ?",
+            (throwing_plan['monday'], throwing_plan['tuesday'], throwing_plan['wednesday'], throwing_plan['thursday'],
+             throwing_plan['friday'], throwing_plan['saturday'], throwing_plan['sunday'],
+             throwing_plan['throwing_notes'], throwing_plan['pitching_notes'], throwing_plan['mental_notes'], throwing_planID),
+        )
+    else:
+        cursor.execute(
+            "UPDATE throwing_plan SET monday = ?, tuesday = ?, wednesday = ?, thursday = ?, friday = ?, saturday = ?, sunday = ?, throwing_notes = ?, pitching_notes = ?, mental_notes = ? WHERE id = ?",
+            (throwing_plan['monday'], throwing_plan['tuesday'], throwing_plan['wednesday'], throwing_plan['thursday'],
+             throwing_plan['friday'], throwing_plan['saturday'], throwing_plan['sunday'],
+             throwing_plan['throwing_notes'], throwing_plan['pitching_notes'], throwing_plan['mental_notes'], throwing_planID),
+        )
 
     if cursor.rowcount == 0:
         conn.close()
@@ -414,6 +434,14 @@ def getInsznThrowingPlan():
         rdict["m_notes_html"] = break_sentences(rdict.get("mental_notes"))
         rdict["d_notes_html"] = break_sentences(rdict.get("drill_notes"))
         rdict["pt_notes_html"] = break_sentences(rdict.get("prethrow_notes"))
+        rdict["has_days"] = False
+        for key, _ in THROWING_PLAN_DAYS:
+            day_text = rdict.get(key) or ""
+            rdict[key] = day_text
+            rdict[key + "_html"] = break_sentences(day_text) if day_text.strip() else ""
+            if day_text.strip():
+                rdict["has_days"] = True
+        rdict["show_days"] = rdict["has_days"] or not bool((rdict.get("throwing_sessions") or "").strip())
 
     drills = cursor.execute("Select * from throwing_plan_drills Where sessionId = ?", (rdict["id"],)).fetchall() #gets drills based on id from first query
     pre = cursor.execute("Select * from throwing_plan_prethrow Where sessionID = ?", (rdict["id"],)).fetchall()

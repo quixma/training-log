@@ -42,12 +42,24 @@
     </div>
   </div>
 
-  <!-- Plan Notes -->
-  <div class="notes-stack">
+  <!-- Weekly Plan: one throwing session plan per day, Monday - Sunday -->
+  <h3>Weekly Throwing Plan</h3>
+  <div id="legacy-sessions-ref" class="legacy-sessions-ref" hidden>
+    <span class="legacy-sessions-label">Prior Plan Sessions (Legacy Format)</span>
+    <pre id="legacy-sessions-text" class="legacy-sessions-text"></pre>
+  </div>
+  <div class="week-plan-grid">
+    {% for key, label in plan_days %}
     <div class="field-group">
-      <label for="throwing-days">Throwing Sessions</label>
-      <textarea id="throwing-days" name="throwing_days" placeholder="Types of throwing days and session breakdown"></textarea>
+      <label for="{{ key }}">{{ label }}</label>
+      <textarea id="{{ key }}" name="{{ key }}" placeholder="{{ label }} session plan"></textarea>
     </div>
+    {% endfor %}
+  </div>
+
+  <!-- Plan Notes -->
+  <h3>Plan Notes</h3>
+  <div class="notes-stack">
     <div class="field-group">
       <label for="throwing-notes">Throwing Notes</label>
       <textarea id="throwing-notes" name="throwing_notes" placeholder="Focuses / Goals"></textarea>

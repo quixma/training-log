@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
 from app import app
-from app.models import inszn_dash_data, get_inszn_throwing_plan_dates, get_game_notes, get_throwing_notes, get_last_throwing_note, get_throwing_plan, get_throwing_plan_prethrow, get_last7d_throw_breakdown
-from app.models import get_totalthrows4wk, get_adjustedthrows4wk, get_throwing_notes_dates, get_bullpen_report_files, get_outing_report_files, get_throwing_day_types
+from app.models import inszn_dash_data, get_inszn_throwing_plan_dates, get_game_notes, get_throwing_notes, get_throwing_plan, get_throwing_plan_prethrow, get_last7d_throw_breakdown
+from app.models import get_weekly_throws4wk, get_throwing_notes_dates, get_bullpen_report_files, get_outing_report_files, get_throwing_day_types
 from app.models import get_RatingsAvgs, get_bodyNotes_dates, get_bodyNotes, get_workoutLogNotes, get_workoutLogNotes_dates, get_warmup_names
 from app.models import WORKOUT_TYPES, THROWING_SESSION_TYPES, THROWING_BALL_WEIGHTS, IMPLEMENT_TYPES, THROW_TYPES
+from app.models import THROWING_PLAN_DAYS
 from app.models import get_player_goals, get_player_goals_dates, get_workout_notes, get_workout_notes_dates
 from app.models import get_weekly_targets, get_weekly_targets_weeks
 from app.models import get_throwing_day_names, getCalendarWorkouts, get_journal_entry_dates
 from flask import render_template, redirect, url_for
+from datetime import date
 
 
 @app.route("/", methods=["GET"])
@@ -22,15 +24,13 @@ def bullpen_report():
 @app.route('/inszn-home', methods = ["GET", "POST"])
 def inszn_home():
     throwing_notes = get_throwing_notes()  
-    last_throwing_note = get_last_throwing_note()
     throwing_plan, plyo_drills, catch_drills = get_throwing_plan()
     tp_prethrow = get_throwing_plan_prethrow()
     plan_dates = get_inszn_throwing_plan_dates()
     notes_dates = get_throwing_notes_dates()
     throwing_days = get_throwing_day_types()
     peak_velo, avg_readiness, acr, prev_throw_day, days_last_game, avg_velos = inszn_dash_data()
-    throws4wk = get_totalthrows4wk()
-    adjustedthrows4wk = get_adjustedthrows4wk()
+    throws4wk = get_weekly_throws4wk()
     game_notes, game_dates = get_game_notes()
     player_goals = get_player_goals('pitching')
     player_goals_dates = get_player_goals_dates('pitching')
@@ -44,9 +44,10 @@ def inszn_home():
                            plyo_drills=plyo_drills, catch_drills=catch_drills, tp_prethrow = tp_prethrow,
                            tableID = tableID, plan_dates = plan_dates, notes_dates = notes_dates, throwing_days = throwing_days,
                            peak_velo = peak_velo, avg_readiness = avg_readiness, acr = acr, throws_breakdown = throws_breakdown,
-                           prev_throw_day = prev_throw_day, days_last_game = days_last_game, throws4wk = throws4wk, adjustedthrows4wk = adjustedthrows4wk, avg_velos = avg_velos,
+                           prev_throw_day = prev_throw_day, days_last_game = days_last_game, throws4wk = throws4wk, avg_velos = avg_velos,
                            game_notes = game_notes, game_dates = game_dates, player_goals = player_goals, player_goals_dates = player_goals_dates,
-                           last_throwing_note = last_throwing_note)
+                           plan_days = THROWING_PLAN_DAYS,
+                           today_day = date.today().strftime("%A").lower())
 
 @app.route('/inszn_throwing_form', methods=["GET", "POST"])
 def inszn_throwing_form():
@@ -66,7 +67,7 @@ def outing_report():
 @app.route('/inszn_throwing_plan', methods=["GET", "POST"])
 def inszn_throwing_plan():
     plan_dates = get_inszn_throwing_plan_dates()
-    return render_template('inszn_throwing_plan.html', plan_dates=plan_dates)
+    return render_template('inszn_throwing_plan.html', plan_dates=plan_dates, plan_days = THROWING_PLAN_DAYS)
 
 @app.route('/game_data_dashboard', methods=["GET", "POST"])
 def game_data_dashboard():

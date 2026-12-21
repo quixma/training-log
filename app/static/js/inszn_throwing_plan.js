@@ -1,3 +1,14 @@
+//keys match the throwing_plan columns / form field names, in Monday-to-Sunday order
+const THROWING_PLAN_DAYS = [
+    { key: 'monday', label: 'Monday' },
+    { key: 'tuesday', label: 'Tuesday' },
+    { key: 'wednesday', label: 'Wednesday' },
+    { key: 'thursday', label: 'Thursday' },
+    { key: 'friday', label: 'Friday' },
+    { key: 'saturday', label: 'Saturday' },
+    { key: 'sunday', label: 'Sunday' },
+];
+
 //removes the row the user picked; with nothing picked it falls back to the last row
 function deleteSelectedRow(containerId, rowClass) {
     const container = document.getElementById(containerId); //parent element of all the rows
@@ -110,7 +121,12 @@ if (importThrowingPlanSelect) {
 
 async function ImportPriorThrowingPlan() {
     const date = importThrowingPlanSelect.value;
-    if (!date) return;
+    const legacyRef = document.getElementById('legacy-sessions-ref');
+    const legacyTextEl = document.getElementById('legacy-sessions-text');
+    if (!date) {
+        if (legacyRef) legacyRef.hidden = true;
+        return;
+    }
 
     const response = await fetch('/api/getInsznThrowingPlan', {
         method: 'POST',
@@ -130,7 +146,17 @@ async function ImportPriorThrowingPlan() {
     const catchPlay = data.catch_drills || [];
 
     document.getElementById('throwing-block').value = tp.throwing_block || "";
-    document.getElementById('throwing-days').value = tp.throwing_sessions || "";
+    THROWING_PLAN_DAYS.forEach(day => {
+        document.getElementById(day.key).value = tp[day.key] || "";
+    });
+    //older plans stored their schedule in throwing_sessions; show it read-only above the
+    //day grid so the user can see and copy it into Monday-Sunday
+    const hasDays = THROWING_PLAN_DAYS.some(day => (tp[day.key] || "").trim());
+    const legacyText = (!hasDays && (tp.throwing_sessions || "").trim()) ? tp.throwing_sessions : "";
+    if (legacyRef && legacyTextEl) {
+        legacyTextEl.textContent = legacyText;
+        legacyRef.hidden = !legacyText;
+    }
     document.getElementById('throwing-notes').value = tp.throwing_notes || "";
     document.getElementById('pitching-notes').value = tp.pitching_notes || "";
     document.getElementById('mental-notes').value = tp.mental_notes || "";

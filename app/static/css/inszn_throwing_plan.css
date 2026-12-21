@@ -6,7 +6,7 @@
 
 /* ── Form Card ──────────────────────────────── */
 #inszn_throwing_plan {
-  max-width: 680px;
+  max-width: 860px;
   margin: 0 auto;
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -137,6 +137,53 @@
   grid-template-columns: 1fr 1fr;
   gap: 14px;
   margin-bottom: 18px;
+}
+
+/* ── Legacy Prior-Plan Reference Box ────────── */
+.legacy-sessions-ref {
+  background: var(--bg-base);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.legacy-sessions-ref[hidden] {
+  display: none;
+}
+
+.legacy-sessions-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-label);
+  margin-bottom: 6px;
+}
+
+.legacy-sessions-text {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* ── Weekly Plan Grid (Monday - Sunday) ─────── */
+.week-plan-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.week-plan-grid .field-group {
+  margin-bottom: 0;
 }
 
 /* ── Plan Notes Stack ───────────────────────── */
@@ -298,4 +345,5 @@
   .plyo-drill-row label,
   .catch-drill-row label { display: none; }
   .row-2col { grid-template-columns: 1fr; }
+  .week-plan-grid { grid-template-columns: 1fr; }
 }

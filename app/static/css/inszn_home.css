@@ -123,7 +123,7 @@ header h1 span {
   color: var(--text-secondary);
 }
 
-/* the date that labels a single-record card (e.g. Last Throwing Note) */
+/* the date that labels a single-record card */
 .section-card-date {
   font-family: var(--mono);
   font-size: 0.78rem;
@@ -131,14 +131,20 @@ header h1 span {
   white-space: nowrap;
 }
 
-/* single-column notes cards are one full-width cell, so they must wrap rather than
-   inherit the nowrap that a table's first column normally gets */
-#last_throwing_note_body td,
+/* notes cards without a leading Date column must wrap and use normal body text
+   rather than inherit the nowrap / secondary date treatment on td:first-child */
 #prethrow_notes_body td,
-#drill_notes_body td {
+#drill_notes_body td,
+#throwing_plan_notes_body td {
   white-space: normal;
   word-break: break-word;
   overflow-wrap: anywhere;
+}
+
+#throwing_plan_notes_body td:first-child {
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  white-space: normal;
 }
 
 /* ── Tables ─────────────────────────────────── */
@@ -376,6 +382,109 @@ td button:hover,
   gap: 16px;
 }
 
+/* ── Weekly Throwing Plan (Monday - Sunday) ─── */
+.week-plan-display {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 220px;
+}
+
+/* only today's session shows until the full-week toggle is clicked */
+.week-plan-display:not(.show-all) .week-plan-day:not(.is-today) {
+  display: none;
+}
+
+.week-plan-day {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.week-plan-day.is-today .week-plan-day-name {
+  color: var(--accent);
+}
+
+/* full-week toggle and edit button sit together with the prior-plan select,
+   and the whole group is anchored to the right side of the card header */
+.plan-header-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+
+.week-plan-day-name {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  padding-top: 2px;
+}
+
+.week-plan-day-text {
+  color: var(--text-primary);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.week-plan-empty {
+  color: var(--text-secondary);
+}
+
+/* read-only callout shown in the edit modal only when opening an old pre-day plan */
+.legacy-sessions-ref {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+}
+
+.legacy-sessions-ref[hidden] {
+  display: none;
+}
+
+.legacy-sessions-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.legacy-sessions-text {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* day-by-day textareas in the edit throwing plan modal */
+.modal-content .week-plan-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.modal-content .week-plan-grid .field-group {
+  margin-bottom: 0;
+}
+
+.modal-content .week-plan-grid textarea {
+  min-height: 76px;
+}
+
 /* ── Modal Form Fields ──────────────────────── */
 .modal-content label {
   display: block;
@@ -531,6 +640,7 @@ td button:hover,
   .modal-content { padding: 20px 16px 24px; }
   .modal-row { padding: 10px; gap: 8px; grid-template-columns: 1fr 1fr; }
   .modal-row .row-drill-name { grid-column: 1 / -1; }
+  .modal-content .week-plan-grid { grid-template-columns: 1fr; }
 }
 
 /* ── Dashboard: Summary Cards ────────────────── */
@@ -840,6 +950,7 @@ td button:hover,
      Restores what the old ID-based block did, and extends it to
      #throwing_notes_body which was never covered.              */
   #throwing_plan_body tr,
+  #throwing_plan_notes_body tr,
   #plyo_drills_body tr,
   #catch_drills_body tr,
   #game_notes_body tr,
@@ -854,6 +965,7 @@ td button:hover,
   }
 
   #throwing_plan_body tr:nth-child(even),
+  #throwing_plan_notes_body tr:nth-child(even),
   #plyo_drills_body tr:nth-child(even),
   #catch_drills_body tr:nth-child(even),
   #game_notes_body tr:nth-child(even),
@@ -863,6 +975,7 @@ td button:hover,
   }
 
   #throwing_plan_body td,
+  #throwing_plan_notes_body td,
   #plyo_drills_body td,
   #catch_drills_body td,
   #game_notes_body td,
@@ -880,6 +993,7 @@ td button:hover,
   }
 
   #throwing_plan_body td:last-child,
+  #throwing_plan_notes_body td:last-child,
   #plyo_drills_body td:last-child,
   #catch_drills_body td:last-child,
   #game_notes_body td:last-child,
@@ -924,6 +1038,7 @@ td button:hover,
   #prethrow_notes_body td *,
   #drill_notes_body td *,
   #throwing_plan_body td *,
+  #throwing_plan_notes_body td *,
   #game_notes_body td *,
   #throwing_notes_body td *,
   #player_goals_body td * {
@@ -966,6 +1081,11 @@ td button:hover,
   }
 
   .section-card-header .select-stack {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .section-card-header .plan-header-controls {
     flex: 1 1 100%;
     min-width: 0;
   }
@@ -1054,6 +1174,14 @@ header h1 span { color: var(--accent); }
   min-width: 0;
   text-align: right;
   overflow-wrap: anywhere;
+}
+
+/* numeric values must stay on one line on mobile instead of breaking digits like 1/7 */
+.card-row-value.card-row-number {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  flex-shrink: 0;
 }
 
 /* a modal must cover the window chrome, which sits at z-index 1100 */

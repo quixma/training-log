@@ -2,6 +2,7 @@
 document.addEventListener("DOMContentLoaded", () => {
     initializeChart();
     initializeThrowsBreakdownChart();
+    syncCurrentPlanDay();
 
     //rotating the phone crosses the breakpoint, and Chart.js merges its defaults in at
     //construction, so both charts are rebuilt rather than handed a fresh options object
@@ -21,9 +22,9 @@ const timeframeSelect = document.getElementById('time-select')
 //get drill row for drill notes
 // const drill_row = document.getElementById("drill-row");
 
-//finds table row of throwing plan, id set in html to throwing plan id from db
+//the weekly plan header buttons
 var editTP_Btn = document.getElementById('editTP');
-const rowTP = editTP_Btn.closest("tr");
+var toggleWeekPlan_Btn = document.getElementById('toggleWeekPlan');
 
 //edit throwing plan button/modal
 var modalTP = document.getElementById('editTP-modal')
@@ -188,6 +189,81 @@ saveGoalsBtn.onclick = function () {
 }
 
 //-------------THROWING PLAN FUNCTIONS-------------
+//keys match the throwing_plan columns / form field names, in Monday-to-Sunday order
+const THROWING_PLAN_DAYS = [
+    { key: 'monday', label: 'Monday' },
+    { key: 'tuesday', label: 'Tuesday' },
+    { key: 'wednesday', label: 'Wednesday' },
+    { key: 'thursday', label: 'Thursday' },
+    { key: 'friday', label: 'Friday' },
+    { key: 'saturday', label: 'Saturday' },
+    { key: 'sunday', label: 'Sunday' },
+];
+
+//the plan opens on whatever weekday today is, regardless of the plan's own date,
+//so a week written ahead of time still lands on today's session
+function currentDayKey() {
+    return ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][new Date().getDay()];
+}
+
+//the server marks today when the page is built; re-mark it with the browser's date so a
+//timezone gap between server and viewer cannot open the plan on the wrong day
+function syncCurrentPlanDay() {
+    const today = currentDayKey();
+    document.querySelectorAll('#throwing_plan_body .week-plan-day').forEach(day => {
+        day.classList.toggle('is-today', day.dataset.day === today);
+    });
+}
+
+function planHasDays(tp) {
+    return THROWING_PLAN_DAYS.some(day => (tp[day.key] || "").trim());
+}
+
+//legacy fallback applies only when no day has text AND throwing_sessions actually has text;
+//a brand-new plan saved with blank days still shows today's placeholder and toggle
+function planShowsDays(tp) {
+    return planHasDays(tp) || !(tp["throwing_sessions"] || "").trim();
+}
+
+//one labelled line per day, falling back to the old single text block for older plans
+function weeklyPlanHtml(tp) {
+    if (!planShowsDays(tp)) {
+        return `<div class="week-plan-day-text">${tp["sessions_html"] || tp["throwing_sessions"] || ""}</div>`;
+    }
+    const today = currentDayKey();
+    return THROWING_PLAN_DAYS.map(day => {
+        const hasText = Boolean((tp[day.key] || "").trim());
+        const text = hasText ? (tp[day.key + "_html"] || "") : "";
+        const body = text ? text : '<span class="week-plan-empty">—</span>';
+        const todayClass = day.key === today ? ' is-today' : '';
+        return `<div class="week-plan-day${todayClass}" data-day="${day.key}">` +
+               `<span class="week-plan-day-name">${day.label}</span>` +
+               `<div class="week-plan-day-text">${body}</div></div>`;
+    }).join("");
+}
+
+//the header toggle opens the full week; it collapses again whenever the shown plan changes
+//and hides for legacy plans that only have the old single text block
+function resetWeekPlanToggle(showToggle) {
+    const display = document.querySelector('#throwing_plan_body .week-plan-display');
+    if (display) display.classList.remove('show-all');
+    if (toggleWeekPlan_Btn) {
+        toggleWeekPlan_Btn.hidden = !showToggle;
+        toggleWeekPlan_Btn.textContent = 'Show Full Week';
+        toggleWeekPlan_Btn.setAttribute('aria-expanded', 'false');
+    }
+}
+
+if (toggleWeekPlan_Btn) {
+    toggleWeekPlan_Btn.addEventListener('click', function () {
+        const display = document.querySelector('#throwing_plan_body .week-plan-display');
+        if (!display) return;
+        const expanded = display.classList.toggle('show-all');
+        toggleWeekPlan_Btn.textContent = expanded ? 'Show Today' : 'Show Full Week';
+        toggleWeekPlan_Btn.setAttribute('aria-expanded', String(expanded));
+    });
+}
+
 const TP_DRILL_FIELDS = {
     '.row-drill-name': 'drill_name',
     '.row-ball-weight': 'ball_weight',
@@ -247,24 +323,27 @@ async function GetThrowingPlan() { //update for pre throw as well.
 }
 function UpdateThrowingPlanTable(tp, plyo, catchPlay, pre) {
     const table = document.getElementById('throwing_plan_body');
+    const notesBody = document.getElementById('throwing_plan_notes_body');
+    const notesRow = notesBody ? notesBody.rows[0] : null;
     const plyoTable = document.getElementById('plyo_drills_body');
     const catchTable = document.getElementById('catch_drills_body');
-    // const drillNotesTable = document.getElementById('drill_notes_body');
-    // const prethrowTable = document.getElementById('prethrowdrills_body');
-    // const prethrowNotesTable = document.getElementById('prethrow_notes_body');
+    const row = table ? table.rows[0] : null;
+    if (!row) return;
 
-    // const drillNotes_row = drillNotesTable.rows[0];
-    // const prethrowNotes_row = prethrowNotesTable.rows[0];
-    const row = table.rows[0];
-
-    rowTP.setAttribute('id', tp.id); //updates id of throwing plan table row to the currently displayed throwing plan, so if you edit an old one, routes update to correct throwing plan
+    row.setAttribute('id', tp.id); //updates id of throwing plan table row to the currently displayed throwing plan, so if you edit an old one, routes update to correct throwing plan
+    if (editTP_Btn) editTP_Btn.hidden = false;
 
     row.cells[0].innerText = tp["date"];
-    row.cells[1].innerHTML = tp["sessions_html"] !== undefined ? tp["sessions_html"] : (tp["throwing_sessions"] || "");
-    row.cells[2].innerHTML = tp["th_notes_html"] !== undefined ? tp["th_notes_html"] : (tp["throwing_notes"] || "");
-    row.cells[3].innerHTML = tp["p_notes_html"] !== undefined ? tp["p_notes_html"] : (tp["pitching_notes"] || "");
-    row.cells[4].innerHTML = tp["m_notes_html"] !== undefined ? tp["m_notes_html"] : (tp["mental_notes"] || "");
+    row.cells[1].innerHTML = `<div class="week-plan-display">${weeklyPlanHtml(tp)}</div>`;
+    resetWeekPlanToggle(planShowsDays(tp));
+    //the notes sit in their own card beneath the weekly plan
+    if (notesRow) {
+        notesRow.cells[0].innerHTML = tp["th_notes_html"] !== undefined ? tp["th_notes_html"] : (tp["throwing_notes"] || "");
+        notesRow.cells[1].innerHTML = tp["p_notes_html"] !== undefined ? tp["p_notes_html"] : (tp["pitching_notes"] || "");
+        notesRow.cells[2].innerHTML = tp["m_notes_html"] !== undefined ? tp["m_notes_html"] : (tp["mental_notes"] || "");
+    }
     row.dataset.sessions = tp["throwing_sessions"] || "";
+    THROWING_PLAN_DAYS.forEach(day => { row.dataset[day.key] = tp[day.key] || ""; });
     row.dataset.throwingNotes = tp["throwing_notes"] || "";
     row.dataset.pitchingNotes = tp["pitching_notes"] || "";
     row.dataset.mentalNotes = tp["mental_notes"] || "";
@@ -300,45 +379,63 @@ function UpdateThrowingPlanTable(tp, plyo, catchPlay, pre) {
     //     addCell(row, "Drill Type").innerText = pre.drill_type;
     // })
 }
-editTP_Btn.onclick = function () { //edit throwing plan
-    openModal('editTP-modal');
+if (editTP_Btn) {
+    editTP_Btn.onclick = function () { //edit throwing plan
+        const planRow = document.getElementById('throwing_plan_body')?.rows[0];
+        if (!planRow) return;
 
-    //get modal text boxes to populate and update
-    const throwing_sessions_modal = document.getElementById("throwing-days");
-    const throwing_notes_modal = document.getElementById("throwing-notes");
-    const pitching_notes_modal = document.getElementById("pitching-notes");
-    const mental_notes_modal = document.getElementById("mental-notes");
-    // const drill_notes_modal = document.getElementById("drill-notes");
+        openModal('editTP-modal');
 
-    //gets current table values displayed in html, preferring the raw text stored on the row
-    const throwing_sessions = rowTP.dataset.sessions !== undefined ? rowTP.dataset.sessions : rowTP.children[1].innerText;
-    const throwing_notes = rowTP.dataset.throwingNotes !== undefined ? rowTP.dataset.throwingNotes : rowTP.children[2].innerText;
-    const pitching_notes = rowTP.dataset.pitchingNotes !== undefined ? rowTP.dataset.pitchingNotes : rowTP.children[3].innerText;
-    const mental_notes = rowTP.dataset.mentalNotes !== undefined ? rowTP.dataset.mentalNotes : rowTP.children[4].innerText;
-    // const drill_notes = drill_row.children[0].innerText;
+        //get modal text boxes to populate and update
+        const throwing_notes_modal = document.getElementById("throwing-notes");
+        const pitching_notes_modal = document.getElementById("pitching-notes");
+        const mental_notes_modal = document.getElementById("mental-notes");
 
-    //populates modal fields for editing
-    throwing_sessions_modal.value = throwing_sessions;
-    throwing_notes_modal.value = throwing_notes;
-    pitching_notes_modal.value = pitching_notes;
-    mental_notes_modal.value = mental_notes;
-    // drill_notes_modal.value = drill_notes;
+        //gets current table values displayed in html, preferring the raw text stored on the plan row
+        const notesRow = document.getElementById('throwing_plan_notes_body')?.rows[0];
+        const throwing_notes = planRow.dataset.throwingNotes !== undefined ? planRow.dataset.throwingNotes : (notesRow ? notesRow.children[0].innerText : "");
+        const pitching_notes = planRow.dataset.pitchingNotes !== undefined ? planRow.dataset.pitchingNotes : (notesRow ? notesRow.children[1].innerText : "");
+        const mental_notes = planRow.dataset.mentalNotes !== undefined ? planRow.dataset.mentalNotes : (notesRow ? notesRow.children[2].innerText : "");
 
-    fillModalRows('edit-tp-plyo-rows', 'tp-drill-row-template', readTableDrillRows('plyo_drills_body'), TP_DRILL_FIELDS);
-    fillModalRows('edit-tp-catch-rows', 'tp-drill-row-template', readTableDrillRows('catch_drills_body'), TP_DRILL_FIELDS);
+        //surface read-only legacy session text when editing an old plan that predates day fields
+        const hasDays = THROWING_PLAN_DAYS.some(day => (planRow.dataset[day.key] || "").trim());
+        const legacyText = (!hasDays && (planRow.dataset.sessions || "").trim()) ? planRow.dataset.sessions : "";
+        const legacyRef = document.getElementById('edit-tp-legacy-ref');
+        const legacyTextEl = document.getElementById('edit-tp-legacy-text');
+        if (legacyRef && legacyTextEl) {
+            legacyTextEl.textContent = legacyText;
+            legacyRef.hidden = !legacyText;
+        }
+
+        //populates modal fields for editing
+        THROWING_PLAN_DAYS.forEach(day => {
+            const field = document.getElementById(`edit-tp-${day.key}`);
+            field.value = planRow.dataset[day.key] !== undefined ? planRow.dataset[day.key] : "";
+        });
+        throwing_notes_modal.value = throwing_notes;
+        pitching_notes_modal.value = pitching_notes;
+        mental_notes_modal.value = mental_notes;
+
+        fillModalRows('edit-tp-plyo-rows', 'tp-drill-row-template', readTableDrillRows('plyo_drills_body'), TP_DRILL_FIELDS);
+        fillModalRows('edit-tp-catch-rows', 'tp-drill-row-template', readTableDrillRows('catch_drills_body'), TP_DRILL_FIELDS);
+    };
 }
 
 saveTP_Btn.onclick = function () {
+    const planRow = document.getElementById('throwing_plan_body')?.rows[0];
+    if (!planRow) return;
+
     const updatedFormData = {
-        throwing_planID: Number(rowTP.id),
-        throwing_sessions: document.getElementById("throwing-days").value,
+        throwing_planID: Number(planRow.id),
         throwing_notes: document.getElementById("throwing-notes").value,
         pitching_notes: document.getElementById("pitching-notes").value,
         mental_notes: document.getElementById("mental-notes").value,
-        // drill_notes: document.getElementById("drill-notes").value,
         plyo_drills: readModalRows('edit-tp-plyo-rows', TP_DRILL_FIELDS),
         catch_drills: readModalRows('edit-tp-catch-rows', TP_DRILL_FIELDS)
     }
+    THROWING_PLAN_DAYS.forEach(day => {
+        updatedFormData[day.key] = document.getElementById(`edit-tp-${day.key}`).value;
+    });
 
     fetch('/api/updateThrowingPlan',
         {
@@ -354,7 +451,7 @@ saveTP_Btn.onclick = function () {
         })
         .then(data => {
             console.log('Update success:', data);
-            modalTP.style.display = "none";
+            modalTP.classList.remove('active');
             window.location.reload();
         })
         .catch(error => {

@@ -319,7 +319,13 @@ def submit_inszn_throwing_plan():
         tp_data = {
             "date": request.form.get("date"),
             "throwing_block": request.form.get("throwing_block"),
-            "throwing_sessions": request.form.get("throwing_days"),
+            "monday": request.form.get("monday"),
+            "tuesday": request.form.get("tuesday"),
+            "wednesday": request.form.get("wednesday"),
+            "thursday": request.form.get("thursday"),
+            "friday": request.form.get("friday"),
+            "saturday": request.form.get("saturday"),
+            "sunday": request.form.get("sunday"),
             "throwing_notes": request.form.get("throwing_notes"),
             "pitching_notes": request.form.get("pitching_notes"),
             "mental_notes": request.form.get("mental_notes"),
@@ -339,8 +345,8 @@ def submit_inszn_throwing_plan():
 
         conn = get_db_connection()
         cursor = conn.cursor()
-        cursor.execute("INSERT INTO throwing_plan (date, throwing_block, throwing_sessions, throwing_notes, pitching_notes, mental_notes, prethrow_notes, drill_notes) VALUES (?,?,?,?,?,?,?,?)",
-                       (tp_data["date"], tp_data["throwing_block"], tp_data["throwing_sessions"], tp_data["throwing_notes"], tp_data["pitching_notes"], tp_data["mental_notes"], tp_data["prethrow_notes"], tp_data["drill_notes"]))
+        cursor.execute("INSERT INTO throwing_plan (date, throwing_block, monday, tuesday, wednesday, thursday, friday, saturday, sunday, throwing_notes, pitching_notes, mental_notes, prethrow_notes, drill_notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                       (tp_data["date"], tp_data["throwing_block"], tp_data["monday"], tp_data["tuesday"], tp_data["wednesday"], tp_data["thursday"], tp_data["friday"], tp_data["saturday"], tp_data["sunday"], tp_data["throwing_notes"], tp_data["pitching_notes"], tp_data["mental_notes"], tp_data["prethrow_notes"], tp_data["drill_notes"]))
         
         session_id = cursor.lastrowid
         for entry in drill_list:

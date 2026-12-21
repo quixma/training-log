@@ -78,38 +78,48 @@
   <div class="section-card">
     <div class="section-card-header">
       <h3>Throwing Plan</h3>
-      <select autocomplete="off" id="retrieve-throwing-plan">
-        <option value="">View Prior Throwing Plans</option>
-        {% for data in plan_dates %}
-        <option value='{{ data["date"] }}'>{{ data["date"] }}</option>
-        {% endfor %}
-      </select>
+      <div class="plan-header-controls">
+        <button type="button" id="toggleWeekPlan" class="btn-action week-plan-toggle" aria-expanded="false"{% if not (throwing_plan and throwing_plan[0]["show_days"]) %} hidden{% endif %}>Show Full Week</button>
+        <button type="button" id="editTP" class="btn-action"{% if not throwing_plan %} hidden{% endif %}>Edit Plan</button>
+        <select autocomplete="off" id="retrieve-throwing-plan">
+          <option value="">View Prior Throwing Plans</option>
+          {% for data in plan_dates %}
+          <option value='{{ data["date"] }}'>{{ data["date"] }}</option>
+          {% endfor %}
+        </select>
+      </div>
     </div>
     <div class="table-scroll">
       <table>
         <thead>
           <tr>
             <th>Date</th>
-            <th>Session Breakdown</th>
-            <th>Throwing Notes</th>
-            <th>Pitching Notes</th>
-            <th>Mental Notes</th>
-            <th></th>
+            <th>Weekly Plan</th>
           </tr>
         </thead>
         <tbody id="throwing_plan_body">
           {% for data in throwing_plan %}
           <tr id="{{ tableID }}"
               data-sessions="{{ data['throwing_sessions'] }}"
-              data-throwing-notes="{{ data['throwing_notes'] }}"
+              {% for key, label in plan_days %}data-{{ key }}="{{ data[key] }}"
+              {% endfor %}data-throwing-notes="{{ data['throwing_notes'] }}"
               data-pitching-notes="{{ data['pitching_notes'] }}"
               data-mental-notes="{{ data['mental_notes'] }}">
             <td data-label="Date">{{ data["date"] }}</td>
-				<td data-label="Session breakdown">{{ data["sessions_html"] | safe }}</td>
-				<td data-label="Throwing notes">{{ data["th_notes_html"] | safe }}</td>
-				<td data-label="Pitching notes">{{ data["p_notes_html"] | safe }}</td>
-				<td data-label="Mental notes">{{ data["m_notes_html"] | safe }}</td>
-            <td><button id="editTP">Edit Plan</button></td>
+            <td data-label="Weekly Plan">
+              <div class="week-plan-display">
+                {% if data["show_days"] %}
+                  {% for key, label in plan_days %}
+                  <div class="week-plan-day{% if key == today_day %} is-today{% endif %}" data-day="{{ key }}">
+                    <span class="week-plan-day-name">{{ label }}</span>
+                    <div class="week-plan-day-text">{% if data[key ~ "_html"] %}{{ data[key ~ "_html"] | safe }}{% else %}<span class="week-plan-empty">—</span>{% endif %}</div>
+                  </div>
+                  {% endfor %}
+                {% else %}
+                  <div class="week-plan-day-text">{{ data["sessions_html"] | safe }}</div>
+                {% endif %}
+              </div>
+            </td>
           </tr>
           {% endfor %}
         </tbody>
@@ -117,26 +127,28 @@
     </div>
   </div>
 
-  <!-- Last Throwing Note -->
+  <!-- Plan Notes -->
   <div class="section-card">
     <div class="section-card-header">
-      <h3>Last Throwing Note</h3>
-      {% if last_throwing_note %}
-      <span class="section-card-date">{{ last_throwing_note["date"] }}</span>
-      {% endif %}
+      <h3>Plan Notes</h3>
     </div>
     <div class="table-scroll">
       <table>
-        <tbody id="last_throwing_note_body">
-          {% if last_throwing_note %}
+        <thead>
           <tr>
-            <td data-label="Notes">{{ last_throwing_note["notes_html"] | safe }}</td>
+            <th>Throwing Notes</th>
+            <th>Pitching Notes</th>
+            <th>Mental Notes</th>
           </tr>
-          {% else %}
+        </thead>
+        <tbody id="throwing_plan_notes_body">
+          {% for data in throwing_plan %}
           <tr>
-            <td data-label="Notes">No throwing notes logged yet.</td>
+            <td data-label="Throwing notes">{{ data["th_notes_html"] | safe }}</td>
+            <td data-label="Pitching notes">{{ data["p_notes_html"] | safe }}</td>
+            <td data-label="Mental notes">{{ data["m_notes_html"] | safe }}</td>
           </tr>
-          {% endif %}
+          {% endfor %}
         </tbody>
       </table>
     </div>
@@ -293,7 +305,7 @@
       {% for data in prev_throw_day %}
       <div class="card-row">
         <span class="card-row-label">Date</span>
-        <span class="card-row-value">{{ data[0] }}</span>
+        <span class="card-row-value card-row-number">{{ data[0] }}</span>
       </div>
       <div class="card-row">
         <span class="card-row-label">Throwing Session</span>
@@ -301,23 +313,23 @@
       </div>
       <div class="card-row">
         <span class="card-row-label">Total throws</span>
-        <span class="card-row-value">{{ data[2] }}</span>
+        <span class="card-row-value card-row-number">{{ data[2] }}</span>
       </div>
       <div class="card-row">
         <span class="card-row-label">Adjusted throws</span>
-        <span class="card-row-value">{{ data[5] }}</span>
+        <span class="card-row-value card-row-number">{{ data[5] }}</span>
       </div>
       <div class="card-row">
         <span class="card-row-label">Max Velo:</span>
-        <span class="card-row-value">{{ data[4] }}</span>
+        <span class="card-row-value card-row-number">{{ data[4] }}</span>
       </div>
       <div class="card-row">
         <span class="card-row-label">Working Set Throws:</span>
-        <span class="card-row-value">{{ data[3] }}</span>
+        <span class="card-row-value card-row-number">{{ data[3] }}</span>
       </div>
       <div class="card-row">
         <span class="card-row-label">High Intent Throws:</span>
-        <span class="card-row-value">{{ data[6] }}</span>
+        <span class="card-row-value card-row-number">{{ data[6] }}</span>
       </div>
       {% endfor %}
     </div>
@@ -329,20 +341,11 @@
       <p>{{ acr[0] }}</p>
     </div>
     <div class="card">
-      <h3>Weekly Throws (Last 4 Wks)</h3>
+      <h3>Weekly Throws (Weekly Adjusted Throws)</h3>
       {% for data in throws4wk %}
       <div class="card-row">
         <span class="card-row-label">{{ data[0] }}</span>
-        <span class="card-row-value">{{ data[1] }}</span>
-      </div>
-      {% endfor %}
-    </div>
-    <div class="card">
-      <h3>Weekly Adjusted Throws (Last 4 Wks)</h3>
-      {% for data in adjustedthrows4wk %}
-      <div class="card-row">
-        <span class="card-row-label">{{ data[0] }}</span>
-        <span class="card-row-value">{{ data[1] }}</span>
+        <span class="card-row-value card-row-number">{{ data[1] }} ({{ data[2] }})</span>
       </div>
       {% endfor %}
     </div>
@@ -571,9 +574,17 @@
       <button class="modal-close" data-modal="editTP-modal">&#x2715;</button>
     </div>
     <div class="modal-content">
-      <div class="field-group">
-        <label for="throwing-days">Throwing Sessions</label>
-        <textarea id="throwing-days" name="throwing_days" rows="6"></textarea>
+      <div id="edit-tp-legacy-ref" class="legacy-sessions-ref" hidden>
+        <span class="legacy-sessions-label">Prior Sessions (Legacy Format)</span>
+        <pre id="edit-tp-legacy-text" class="legacy-sessions-text"></pre>
+      </div>
+      <div class="week-plan-grid">
+        {% for key, label in plan_days %}
+        <div class="field-group">
+          <label for="edit-tp-{{ key }}">{{ label }}</label>
+          <textarea id="edit-tp-{{ key }}" rows="3"></textarea>
+        </div>
+        {% endfor %}
       </div>
       <div class="field-group">
         <label for="throwing-notes">Throwing Notes</label>

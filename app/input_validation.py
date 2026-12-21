@@ -61,7 +61,13 @@ class ThrowingPlanDrillEntry(BaseModel):
 class ThrowingPlanModel(BaseModel):
     date: date
     throwing_block: Literal['deload', 'on_ramp', 'velo_phase', 'pre_season', 'in_season', 'return_to_throw']
-    throwing_sessions: Optional[str]
+    monday: Optional[str] = None
+    tuesday: Optional[str] = None
+    wednesday: Optional[str] = None
+    thursday: Optional[str] = None
+    friday: Optional[str] = None
+    saturday: Optional[str] = None
+    sunday: Optional[str] = None
     throwing_notes: Optional[str]
     pitching_notes: Optional[str]
     mental_notes: Optional[str]
@@ -73,7 +79,13 @@ class ThrowingPlanModel(BaseModel):
     drills: list[ThrowingPlanDrillEntry] = []
 
 class UpdateThrowingPlanModel(BaseModel):
-    throwing_sessions: Optional[str] = None
+    monday: Optional[str] = None
+    tuesday: Optional[str] = None
+    wednesday: Optional[str] = None
+    thursday: Optional[str] = None
+    friday: Optional[str] = None
+    saturday: Optional[str] = None
+    sunday: Optional[str] = None
     throwing_notes: Optional[str] = None
     pitching_notes: Optional[str] = None
     mental_notes: Optional[str] = None
